@@ -19,8 +19,8 @@ API_ERROR, GRADER_ERROR and TASK_ERROR records are infrastructure failures: they
 denominator and counted in the Excluded column.
 
 Valkyrie runs of the Harbor dataset can be scored too: pass files saved by `valk run results RUN_ID`.
-Those rows are labelled "<model> [harbor]" and are never pooled with run_bench.py rows, because an
-agent working in a sandbox is a different condition from a single completion. The model name is read
+Those rows are labelled "<model> [harbor]" and are never pooled with run_bench.py rows: both are one
+completion per task, but the prompt layout, endpoint and reasoning setting differ. The model name is read
 from the file; override it with FILE=NAME. Several result files with the same name pool as samples.
 """
 import argparse
@@ -162,14 +162,15 @@ How to read the scorecard (one "attempt" = one model's answer to one task):
 | Cases % | percent, 0-100 | Individual test cases passed / all test cases (partial credit; not part of the Vex Score). |
 | Comprehension % | percent, 0-100 | Pass rate when translating the same tasks to Python: did the model understand the spec? |
 | Codegen % | percent, 0-100 | Assembly pass rate on the tasks the model solved in Python: given it understood, could it write the assembly? |
-| Latency (s) | seconds | Median time per attempt (request time for run_bench.py, agent run time for Harbor). |
+| Latency (s) | seconds | Median time per attempt (request time for run_bench.py, whole agent step for Harbor). |
 | Tokens | output tokens | Mean output tokens per attempt, reasoning included. |
 | Run cost (x best) | ratio, >= 1.00 | Instructions the passing assembly executed / the fewest any scored model needed on that task, averaged. 1.00 = always the fastest. |
 | RISC-V failures | attempts | Failed attempts by type. |
 | Excluded | attempts | Dropped from every column above because the infrastructure failed (API, grader or sandbox), not the model. |
 
-"-" means not measured for that row. "[harbor]" rows are agent runs on Valkyrie; they are a different
-condition from run_bench.py rows and should not be compared with them directly."""
+"-" means not measured for that row. "[harbor]" rows were run through Valkyrie. They are also one
+completion per task, but the prompt layout, model endpoint and reasoning setting differ from
+run_bench.py, so they are kept on separate rows."""
 
 
 def markdown_table(scores, legend=True):
