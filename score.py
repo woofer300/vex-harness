@@ -151,9 +151,30 @@ def num(value, spec):
     return "-" if value is None else format(value, spec)
 
 
-def markdown_table(scores):
-    header = ["Model", "Vex Score (95% CI)", *TIERS, "Cases", "Comprehension", "Codegen",
-              "Latency (s)", "Tokens", "Run cost", "RISC-V failures", "Excluded"]
+LEGEND = """\
+How to read the scorecard (one "attempt" = one model's answer to one task):
+
+| Column | Unit | Meaning |
+| --- | --- | --- |
+| Vex Score % | percent, 0-100 | Attempts that passed every test case / all graded attempts. The headline; 7 of 8 cases right is a fail. |
+| (95% CI) | percent range | Range the true pass rate plausibly lies in given the number of attempts. Overlapping ranges = no proven difference. |
+| easy % / med % / hard % | percent, 0-100 | Vex Score on tasks named easy_*, med_*, hard_* only. |
+| Cases % | percent, 0-100 | Individual test cases passed / all test cases (partial credit; not part of the Vex Score). |
+| Comprehension % | percent, 0-100 | Pass rate when translating the same tasks to Python: did the model understand the spec? |
+| Codegen % | percent, 0-100 | Assembly pass rate on the tasks the model solved in Python: given it understood, could it write the assembly? |
+| Latency (s) | seconds | Median time per attempt (request time for run_bench.py, agent run time for Harbor). |
+| Tokens | output tokens | Mean output tokens per attempt, reasoning included. |
+| Run cost (x best) | ratio, >= 1.00 | Instructions the passing assembly executed / the fewest any scored model needed on that task, averaged. 1.00 = always the fastest. |
+| RISC-V failures | attempts | Failed attempts by type. |
+| Excluded | attempts | Dropped from every column above because the infrastructure failed (API, grader or sandbox), not the model. |
+
+"-" means not measured for that row. "[harbor]" rows are agent runs on Valkyrie; they are a different
+condition from run_bench.py rows and should not be compared with them directly."""
+
+
+def markdown_table(scores, legend=True):
+    header = ["Model", "Vex Score % (95% CI)", *(f"{tier} %" for tier in TIERS), "Cases %", "Comprehension %",
+              "Codegen %", "Latency (s)", "Tokens", "Run cost (x best)", "RISC-V failures", "Excluded"]
     lines = ["| " + " | ".join(header) + " |", "|" + " --- |" * len(header)]
     for model, s in sorted(scores.items(), key=lambda item: -(item[1]["score"] or 0)):
         interval = f" ({pct(s['ci95'][0])}-{pct(s['ci95'][1])})" if s["ci95"] else ""
@@ -164,7 +185,7 @@ def markdown_table(scores):
             num(s["latency_s"], ".0f"), num(s["output_tokens"], ".0f"), num(s["run_cost_vs_best"], ".2f"),
             failures, str(s["excluded"]),
         ]) + " |")
-    return "\n".join(lines)
+    return "\n".join(lines) + (f"\n\n{LEGEND}" if legend else "")
 
 
 def score_summaries(paths):
@@ -182,13 +203,14 @@ def main():
                         help=f"run_bench.py summaries and/or `valk run results` files, optionally FILE=MODEL "
                              f"(default: {' '.join(DEFAULT_SUMMARIES)})")
     parser.add_argument("--json", type=Path, help="also write the scores to this JSON file")
+    parser.add_argument("--no-legend", action="store_true", help="print only the table, without the column guide")
     args = parser.parse_args()
     paths = args.summaries or [p for p in DEFAULT_SUMMARIES if Path(p).is_file()]
     if not paths:
         parser.error("no summary files found; run run_bench.py first or pass summary paths")
 
     scores = score_summaries(paths)
-    print(markdown_table(scores))
+    print(markdown_table(scores, legend=not args.no_legend))
     if args.json:
         args.json.write_text(json.dumps(scores, indent=2) + "\n", encoding="utf-8")
 
