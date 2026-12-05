@@ -18,8 +18,9 @@ Several summaries of the same mode are treated as repeated samples of each task.
                  to the fewest any scored model needed for the same task, averaged over tasks
                  (1.00 = always the fastest). Passing solutions only; not part of the Vex Score.
 
-API_ERROR, GRADER_ERROR and TASK_ERROR records are infrastructure failures: they are left out of every
-denominator and counted in the Excluded column.
+An attempt with no answer counts as a FAIL, whatever the reason: API_ERROR (run_bench.py got no response)
+and TASK_ERROR (the Valkyrie task errored, e.g. a rate limit or timeout). Only GRADER_ERROR, where an answer
+exists but our own grader broke, is left out of every denominator and counted in the Excluded column.
 
 Valkyrie runs of the Harbor dataset can be scored too: pass files saved by `valk run results RUN_ID`.
 Those rows are labelled "<model> [harbor]" and are never pooled with run_bench.py rows: both are one
@@ -36,7 +37,7 @@ import statistics
 TIERS = ("med", "hard", "vex4")  # the scored tiers; each weighs one third of the Vex Score
 SUITE_TIERS = ("med", "hard")  # tiers in tasks/ that run by default
 TIER_LABELS = {"vex4": "vex4 (concurrency)"}  # column titles; other tiers are shown under their own name
-INFRA = {"API_ERROR", "GRADER_ERROR", "TASK_ERROR"}
+INFRA = {"GRADER_ERROR"}  # excluded from scoring; API_ERROR and TASK_ERROR (no answer produced) count as fails
 DEFAULT_SUMMARIES = ["bench_outputs/summary.json", "bench_outputs/summary_python.json"]
 
 
@@ -207,8 +208,8 @@ How to read the scorecard (one "attempt" = one model's answer to one task):
 | Latency (s) | seconds | Median time per attempt (request time for run_bench.py, whole agent step for Harbor). |
 | Tokens | output tokens | Mean output tokens per attempt, reasoning included. |
 | Run cost (x best) | ratio, >= 1.00 | Instructions the passing assembly executed / the fewest any scored model needed on that task, averaged. 1.00 = always the fastest. |
-| RISC-V failures | attempts | Failed attempts by type. |
-| Excluded | attempts | Dropped from every column above because the infrastructure failed (API, grader or sandbox), not the model. |
+| RISC-V failures | attempts | Failed attempts by type. API_ERROR / TASK_ERROR = the model produced no answer (counted as a fail). |
+| Excluded | attempts | Dropped from every column above because our grader broke on an existing answer. Attempts with no answer are NOT excluded: API_ERROR and TASK_ERROR (rate limit, timeout, sandbox error) count as fails. |
 
 easy_* tasks were removed from the suite; leftover easy results are ignored in every column.
 Cases %, Comprehension %, Codegen %, Latency, Tokens and Run cost pool all scored attempts and are not tier-averaged.
