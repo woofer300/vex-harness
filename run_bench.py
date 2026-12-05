@@ -149,10 +149,11 @@ def apply_verdict(record, verdict):
                   diagnosis=verdict.get("diagnosis"))
 
 
-def run_one(client, args, spec, mode, model, task_rel, task):
-    record = {"model": model, "task": task["name"], "mode": mode, "task_path": task_rel.as_posix(),
+def run_one(client, args, spec, mode, model, task_rel, task, run):
+    record = {"model": model, "task": task["name"], "mode": mode, "run": run, "task_path": task_rel.as_posix(),
               "total": len(task["test_cases"])}
-    output_rel = Path(args.out) / model_slug(model) / f"{task['name']}{MODES[mode]['ext']}"
+    suffix = f".r{run}" if args.runs > 1 else ""
+    output_rel = Path(args.out) / model_slug(model) / f"{task['name']}{suffix}{MODES[mode]['ext']}"
     started = time.monotonic()
     try:
         extra = {"max_tokens": args.max_tokens} if args.max_tokens else {}
@@ -173,18 +174,31 @@ def run_one(client, args, spec, mode, model, task_rel, task):
         record["output_path"] = output_rel.as_posix()
         apply_verdict(record, grade(task_rel, output_rel, mode))
     reason = f" - {record['error'][:160]}" if record["status"] in ("API_ERROR", "GRADER_ERROR") else ""
-    print(f"[{mode}] {model} / {task['name']}: {record['status']} ({record['passed']}/{record['total']}){reason}",
+    label = f"{task['name']} #{run}" if args.runs > 1 else task["name"]
+    print(f"[{mode}] {model} / {label}: {record['status']} ({record['passed']}/{record['total']}){reason}",
           flush=True)
     return record
 
 
 def markdown_table(results, models, task_names):
-    cells = {(r["model"], r["task"]): r for r in results}
-    lines = ["| Model | " + " | ".join(task_names) + " | Tasks passed |", "|" + " --- |" * (len(task_names) + 2)]
+    cells = {}
+    for r in results:
+        cells.setdefault((r["model"], r["task"]), []).append(r)
+    repeated = any(len(runs) > 1 for runs in cells.values())
+    last = "Passed every run" if repeated else "Tasks passed"
+    lines = [f"| Model | " + " | ".join(task_names) + f" | {last} |", "|" + " --- |" * (len(task_names) + 2)]
     for model in models:
-        row = [cells.get((model, t)) for t in task_names]
-        text = [f"{r['status']} ({r['passed']}/{r['total']})" if r else "-" for r in row]
-        solved = sum(bool(r) and r["status"] == "PASS" for r in row)
+        text, solved = [], 0
+        for task in task_names:
+            runs = cells.get((model, task), [])
+            passes = sum(r["status"] == "PASS" for r in runs)
+            solved += bool(runs) and passes == len(runs)
+            if not runs:
+                text.append("-")
+            elif repeated:
+                text.append(f"{passes}/{len(runs)}")
+            else:
+                text.append(f"{runs[0]['status']} ({runs[0]['passed']}/{runs[0]['total']})")
         lines.append(f"| {model} | " + " | ".join(text) + f" | {solved}/{len(task_names)} |")
     return "\n".join(lines)
 
@@ -221,7 +235,9 @@ def cause_table(results, models):
 
 def failure_table(results, models, task_names):
     rank = {(m, t): (i, j) for i, m in enumerate(models) for j, t in enumerate(task_names)}
-    failed = sorted((r for r in results if r["status"] != "PASS"), key=lambda r: rank.get((r["model"], r["task"]), (0, 0)))
+    repeated = len(results) > len({(r["model"], r["task"]) for r in results})
+    failed = sorted((r for r in results if r["status"] != "PASS"),
+                    key=lambda r: (*rank.get((r["model"], r["task"]), (0, 0)), r.get("run", 1)))
     if not failed:
         return "No failures."
     lines = ["| Model | Task | Status | Cause | Detail |", "| --- | --- | --- | --- | --- |"]
@@ -229,7 +245,8 @@ def failure_table(results, models, task_names):
         cause = cause_of(r)
         label = cause["category"] + (f" ({cause['kind']})" if cause.get("kind") else "")
         detail = " ".join(cause.get("detail", "").split()).replace("|", "/")
-        lines.append(f"| {r['model']} | {r['task']} | {r['status']} | {label} | {detail} |")
+        task = f"{r['task']} #{r.get('run', 1)}" if repeated else r["task"]
+        lines.append(f"| {r['model']} | {task} | {r['status']} | {label} | {detail} |")
     return "\n".join(lines)
 
 
@@ -277,7 +294,9 @@ def main():
     parser.add_argument("--reasoning-effort", choices=["none", "low", "medium", "high", "default"], default="high",
                         help="sent as reasoning.effort to the gateway ('none' turns reasoning off); "
                              "'default' sends nothing so each provider uses its own default")
-    parser.add_argument("--jobs", type=int, default=4, help="parallel (model, task) runs")
+    parser.add_argument("--runs", type=int, default=1, metavar="K",
+                        help="independent attempts per (model, task); a task counts as solved only if all K pass")
+    parser.add_argument("--jobs", type=int, default=4, help="parallel requests")
     parser.add_argument("--regrade", metavar="DIR",
                         help="re-grade and re-diagnose the saved outputs of an earlier run in DIR (no API calls)")
     args = parser.parse_args()
@@ -298,11 +317,12 @@ def main():
 
     task_names = [task["name"] for _, task in tasks]
     for mode in modes:
-        jobs = [(mode, model, rel, task) for model in args.models for rel, task in tasks]
+        jobs = [(mode, model, rel, task, run) for model in args.models for rel, task in tasks
+                for run in range(1, args.runs + 1)]
         with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
             results = list(pool.map(lambda job: run_one(client, args, spec, *job), jobs))
         write_summary(REPO_ROOT / args.out / MODES[mode]["summary"],
-                      {"mode": mode, "reasoning_effort": args.reasoning_effort, "models": args.models,
+                      {"mode": mode, "reasoning_effort": args.reasoning_effort, "runs": args.runs, "models": args.models,
                        "tasks": task_names, "results": results})
 
     # Scorecard over every mode's summary in this output directory (see score.py).
