@@ -12,13 +12,15 @@ when called through an API with reasoning enabled. Treat them as a lower bound.
 
 ## Time limit on the concurrency tasks
 
-The benchmark's limit is 570 s (9 minutes 30 seconds), and that is the limit the Modal runs of other models were
-held to. The local concurrency runs were allowed 1800 s (30 minutes). Both scorings are given. Under the limit, an attempt that had not answered in time is a TIMEOUT and scores 0, whatever it produced later. Only the
+These results are scored at a limit of 570 s (9 minutes 30 seconds). The Modal runs of other models were
+held to 600 s at first and 540 s later, and `run_bench.py` and the Harbor tasks currently say 540 s. No
+local answer took between 540 and 600 s, so the scores are the same at any of those limits. The local
+concurrency runs were in fact allowed 1800 s (30 minutes). Both scorings are given. Under the limit, an attempt that had not answered in time is a TIMEOUT and scores 0, whatever it produced later. Only the
 570 s scoring is comparable with other models' results; the 1800 s scoring shows what the models can do
 with more time and must be labeled as such wherever it is quoted. Med and hard results are the same
 under either limit.
 
-### Held to the benchmark's 570 s limit (`summary_9min30.json`)
+### Held to a 570 s limit (`summary_9min30.json`)
 
 | Model | med (5 tasks) | hard (15 tasks) | par_112 | par_203 | par_375 | par_430 |
 | --- | --- | --- | --- | --- | --- | --- |
