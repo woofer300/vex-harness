@@ -1,6 +1,6 @@
 {
   "name": "hard_4",
-  "vex_code": "fn best(cost, memo, i, n, pen) {\n    if (i > n) {\n        return 0;\n    }\n    if (memo[i] - 1000003) {\n        let one = best(cost, memo, i + 1, n, pen);\n        let two = best(cost, memo, i + 2, n, pen) + pen / 2;\n        let pick = one;\n        if (two < one) {\n            pick = two;\n        }\n        memo[i] = cost[i] - i % 3 + pick;\n    }\n    return memo[i];\n}\n\nfn solve(cost, n, memo, pen) {\n    let i = 1;\n    while (i <= n) {\n        memo[i] = 1000003;\n        i = i + 1;\n    }\n    let r = best(cost, memo, 1, n, pen);\n    return r - memo[n] / 2 * 3;\n}\n",
+  "vex_code": "fn best(cost, memo, i, n, pen) {\n    let one = 0;\n    let two = 0;\n    let pick = 0;\n    if (i > n) {\n        return 0;\n    }\n    if (memo[i] - 1000003) {\n        one = best(cost, memo, i + 1, n, pen);\n        two = best(cost, memo, i + 2, n, pen) + pen / 2;\n        pick = one;\n        if (two < one) {\n            pick = two;\n        }\n        memo[i] = cost[i] - i % 3 + pick;\n    }\n    return memo[i];\n}\n\nfn solve(cost, n, memo, pen) {\n    let i = 1;\n    while (i <= n) {\n        memo[i] = 1000003;\n        i = i + 1;\n    }\n    let r = best(cost, memo, 1, n, pen);\n    return r - memo[n] / 2 * 3;\n}\n",
   "signature": [
     "arr",
     "int",

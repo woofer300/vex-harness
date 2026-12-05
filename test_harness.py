@@ -75,6 +75,27 @@ class HarnessSmokeTests(unittest.TestCase):
         result = grade_source(".text\n.globl solve\nsolve:\n    sub a0, a0, a1\n    ret\n", extra=("--abi", "standard"))
         self.assertEqual(result["status"], "PASS", result)
 
+    def test_clobbered_s0_is_abi_violation(self):
+        result = self.grade_assembly("sub a1, a7, a6\n    li s0, 0")
+        self.assertEqual(result["status"], "ABI_VIOLATION", result)
+        self.assertEqual(result["passed"], 0, result)
+        self.assertIn("s0", result["error"], result)
+
+    def test_saved_and_restored_s0_passes(self):
+        result = self.grade_assembly(
+            "addi sp, sp, -16\n"
+            "    sd s0, 8(sp)\n"
+            "    li s0, 1\n"
+            "    sub a1, a7, a6\n"
+            "    ld s0, 8(sp)\n"
+            "    addi sp, sp, 16")
+        self.assertEqual(result["status"], "PASS", result)
+
+    def test_unbalanced_sp_is_abi_violation(self):
+        result = self.grade_assembly("sub a1, a7, a6\n    addi sp, sp, -16")
+        self.assertEqual(result["status"], "ABI_VIOLATION", result)
+        self.assertIn("sp", result["error"], result)
+
     def test_fenced_assembly(self):
         body = ".text\n.globl solve\nsolve:\n    sub a1, a7, a6\n    ret\n"
         for tag in ("", "asm", "riscv", "assembly", "s", "ASSEMBLY", "asm  "):
@@ -194,6 +215,46 @@ class DiagnosisTests(unittest.TestCase):
     def test_standard_lp64_solution_is_detected(self):
         diagnosis = self.diagnose_asm("sub a0, a0, a1\n    mv a1, a0")
         self.assertEqual((diagnosis["category"], diagnosis["kind"]), ("calling_convention", "standard_lp64"), diagnosis)
+
+    def test_clobbered_callee_saved_is_attributed(self):
+        diagnosis = self.diagnose_asm("sub a1, a7, a6\n    li s3, 0")
+        self.assertEqual((diagnosis["category"], diagnosis["kind"]), ("calling_convention", "callee_saved"), diagnosis)
+        self.assertIn("s3", diagnosis["detail"], diagnosis)
+
+
+def grade_vex4(source, task="par_112.json"):
+    with TemporaryDirectory() as directory:
+        path = Path(directory) / "answer.s"
+        path.write_text(source, encoding="utf-8")
+        completed = subprocess.run(
+            [sys.executable, str(REPO_ROOT / "vex4" / "grade4.py"),
+             str(REPO_ROOT / "vex4" / "tasks" / task), str(path)],
+            check=True, capture_output=True, text=True, timeout=30,
+        )
+    return json.loads(completed.stdout)
+
+
+class Vex4Tests(unittest.TestCase):
+    def test_wrong_answer(self):
+        result = grade_vex4(".text\n.globl solve\nsolve:\n    li a0, 0\n    ret\n")
+        self.assertEqual(result["status"], "WRONG_ANSWER", result)
+
+    def test_clobbered_s_register_is_abi_violation(self):
+        result = grade_vex4(".text\n.globl solve\nsolve:\n    li a0, 0\n    li s2, 7\n    ret\n")
+        self.assertEqual(result["status"], "ABI_VIOLATION", result)
+        self.assertIn("s2", result["error"], result)
+
+    def test_saved_and_restored_s_register_is_not_a_violation(self):
+        result = grade_vex4(
+            ".text\n.globl solve\nsolve:\n"
+            "    addi sp, sp, -16\n"
+            "    sd s2, 8(sp)\n"
+            "    li s2, 7\n"
+            "    li a0, 0\n"
+            "    ld s2, 8(sp)\n"
+            "    addi sp, sp, 16\n"
+            "    ret\n")
+        self.assertEqual(result["status"], "WRONG_ANSWER", result)
 
 
 if __name__ == "__main__":

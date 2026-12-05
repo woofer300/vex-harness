@@ -104,6 +104,9 @@ def diagnose(task, verdict, lang, standard_abi=None, poison=None):
         return {"category": "assembly", "kind": kind, "detail": line}
     if status == "SYNTAX_ERROR":
         return {"category": "syntax", "detail": first_error(verdict["error"])}
+    if status == "ABI_VIOLATION":
+        return {"category": "calling_convention", "kind": "callee_saved",
+                "detail": verdict["error"]}
 
     kind = {"RUNTIME_CRASH": "crash", "TIMEOUT": "timeout"}.get(status, "wrong_answer")
     outputs = verdict.get("outputs") or []

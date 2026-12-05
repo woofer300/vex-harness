@@ -50,7 +50,7 @@ def int64_literal(value):
     return f"INT64_C({value})"
 
 
-def make_driver(signature, test_cases):
+def make_driver(signature, test_cases, abi_check=True):
     types = {"int": "int64_t", "arr": "int64_t *"}
     if not isinstance(signature, list):
         raise ValueError("signature must be a list of argument types")
@@ -60,6 +60,7 @@ def make_driver(signature, test_cases):
         "#include <stdio.h>",
         "",
         f"extern int64_t vex_trampoline({parameters});",
+        *(["extern int64_t vex_clobbered;"] if abi_check else []),
         "",
         "int main(void) {",
     ]
@@ -79,48 +80,92 @@ def make_driver(signature, test_cases):
             else:
                 arguments.append(int64_literal(value))
         call = f"vex_trampoline({', '.join(arguments)})"
-        lines.append(f'        printf("%" PRId64 "\\n", {call});')
+        lines.append(f"        int64_t result = {call};")
+        if abi_check:
+            lines.append("        if (vex_clobbered == 100) {")
+            lines.append('            fprintf(stderr, "ABI_VIOLATION sp\\n");')
+            lines.append("            return 64;")
+            lines.append("        }")
+            lines.append("        if (vex_clobbered) {")
+            lines.append('            fprintf(stderr, "ABI_VIOLATION s%" PRId64 "\\n", vex_clobbered - 1);')
+            lines.append("            return 64;")
+            lines.append("        }")
+        lines.append('        printf("%" PRId64 "\\n", result);')
         lines.append("        fflush(stdout);")
         lines.append("    }")
     lines.extend(["    return 0;", "}", ""])
     return "\n".join(lines)
 
 
-def make_trampoline(arg_count, abi="vex"):
-    """Adapt the C call (args in a0..a(N-1), result in a0) to Vex-ABI (args in a7..a(8-N), result in a1).
+MARKER_BASE = 0x5EED5EED00000000
 
-    abi="standard" links a pass-through instead, so a standard LP64 `solve` works (used for diagnosis).
+
+def make_trampoline(arg_count, abi="vex"):
+    """Adapt the C call to the convention solve uses (Vex-ABI: args in a7..a(8-N), result in a1;
+    abi="standard": standard LP64, used for diagnosis) and verify solve preserved sp and s0-s11.
+
+    Before the call, s0-s11 are loaded with distinct markers and sp is recorded in vex_saved_sp.
+    Afterwards vex_clobbered is set to 100 (sp) or i+1 (s_i clobbered) so the driver can report it.
     """
-    if abi == "standard":
-        return "\n".join([
-            ".text",
-            ".globl vex_trampoline",
-            ".type vex_trampoline, @function",
-            "vex_trampoline:",
-            "    tail solve",
-            ".size vex_trampoline, .-vex_trampoline",
-            '.section .note.GNU-stack,"",@progbits',
-            "",
-        ])
-    if arg_count > 7:
+    if abi == "vex" and arg_count > 7:
         raise ValueError("Vex-ABI trampoline supports at most 7 arguments (a0 must stay free for the poison value)")
+    saves = [f"    sd s{i}, {8 + 8 * i}(sp)" for i in range(12)]
     lines = [
+        ".data",
+        ".align 3",
+        ".globl vex_clobbered",
+        "vex_clobbered: .dword 0",
+        "vex_saved_sp: .dword 0",
         ".text",
         ".globl vex_trampoline",
         ".type vex_trampoline, @function",
         "vex_trampoline:",
-        "    addi sp, sp, -16",
-        "    sd ra, 8(sp)",
+        "    addi sp, sp, -112",
+        "    sd ra, 0(sp)",
+        *saves,
+        "    la t0, vex_saved_sp",
+        "    sd sp, 0(t0)",
+        *[f"    li s{i}, {MARKER_BASE + i}" for i in range(12)],
     ]
-    lines += [f"    mv t{i}, a{i}" for i in range(arg_count)]
-    lines += [f"    mv a{7 - i}, t{i}" for i in range(arg_count)]
-    lines.append(f"    li a0, {VEX_ABI_POISON}")
-    lines += [f"    mv a{reg}, a0" for reg in range(1, 8 - arg_count)]
+    if abi == "standard":
+        pass  # arguments are already in a0..a(N-1); result comes back in a0
+    else:
+        lines += [f"    mv t{i}, a{i}" for i in range(arg_count)]
+        lines += [f"    mv a{7 - i}, t{i}" for i in range(arg_count)]
+        lines.append(f"    li a0, {VEX_ABI_POISON}")
+        lines += [f"    mv a{reg}, a0" for reg in range(1, 8 - arg_count)]
     lines += [
         "    call solve",
-        "    mv a0, a1",
-        "    ld ra, 8(sp)",
-        "    addi sp, sp, 16",
+        "    la t0, vex_saved_sp",
+        "    ld t0, 0(t0)",
+        "    la t1, vex_clobbered",
+        "    beq sp, t0, 1f",
+        "    li t2, 100",
+        "    sd t2, 0(t1)",
+        "    j 2f",
+        "1:",
+    ]
+    for i in range(12):
+        lines += [
+            f"    li t0, {MARKER_BASE + i}",
+            f"    beq s{i}, t0, 3f",
+            "    ld t2, 0(t1)",
+            "    bnez t2, 3f",
+            f"    li t2, {i + 1}",
+            "    sd t2, 0(t1)",
+            "3:",
+        ]
+    lines += [
+        "2:",
+        "    la t0, vex_saved_sp",
+        "    ld t0, 0(t0)",
+        "    ld ra, 0(t0)",
+        *[f"    ld s{i}, {8 + 8 * i}(t0)" for i in range(12)],
+    ]
+    if abi == "vex":
+        lines.append("    mv a0, a1")
+    lines += [
+        "    addi sp, t0, 112",
         "    ret",
         ".size vex_trampoline, .-vex_trampoline",
         '.section .note.GNU-stack,"",@progbits',
@@ -219,6 +264,15 @@ def prepare_python(source, test_cases, workdir, total):
     return [sys.executable, "-I", "driver.py"]
 
 
+ABI_VIOLATION = re.compile(r"ABI_VIOLATION (\w+)")
+
+
+def abi_violation(stderr):
+    """The register named by the driver's ABI_VIOLATION marker, or None."""
+    match = ABI_VIOLATION.search(stderr or "")
+    return match.group(1) if match else None
+
+
 def execute(command, workdir, expected, timeout=2):
     total = len(expected)
     try:
@@ -237,6 +291,10 @@ def execute(command, workdir, expected, timeout=2):
     outputs = actual[:total]
     if run_result.returncode != 0:
         error = run_result.stderr.strip()[-2000:] or f"Process exited with status {run_result.returncode}"
+        violation = abi_violation(run_result.stderr)
+        if violation:
+            return result("ABI_VIOLATION", total, passed,
+                          f"Test case {len(actual) + 1}: solve did not preserve {violation}", outputs)
         return result("RUNTIME_CRASH", total, passed, error, outputs)
     if len(actual) != total:
         return result("WRONG_ANSWER", total, passed, f"Expected {total} output lines, got {len(actual)}", outputs)

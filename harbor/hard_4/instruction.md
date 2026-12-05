@@ -51,13 +51,16 @@ This section applies only when compiling Vex to RISC-V assembly; it does not cha
 
 ```vex
 fn best(cost, memo, i, n, pen) {
+    let one = 0;
+    let two = 0;
+    let pick = 0;
     if (i > n) {
         return 0;
     }
     if (memo[i] - 1000003) {
-        let one = best(cost, memo, i + 1, n, pen);
-        let two = best(cost, memo, i + 2, n, pen) + pen / 2;
-        let pick = one;
+        one = best(cost, memo, i + 1, n, pen);
+        two = best(cost, memo, i + 2, n, pen) + pen / 2;
+        pick = one;
         if (two < one) {
             pick = two;
         }

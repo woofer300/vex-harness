@@ -30,16 +30,21 @@ import math
 from pathlib import Path
 import statistics
 
-TIERS = ("easy", "med", "hard")
+TIERS = ("easy", "med", "hard", "vex4")
 INFRA = {"API_ERROR", "GRADER_ERROR", "TASK_ERROR"}
 DEFAULT_SUMMARIES = ["bench_outputs/summary.json", "bench_outputs/summary_python.json"]
 
 
+def tier_of(task_name):
+    """Scorecard tier for a task name: vex4 programs (par_*) form their own tier."""
+    return "vex4" if task_name.startswith("par_") else task_name.split("_")[0]
+
+
 def suite_task_paths(tasks_dir=Path(__file__).resolve().parent / "tasks"):
     """The benchmark's task files (<tier>_<number>.json), ordered by tier and then number."""
-    paths = [path for tier in TIERS for path in Path(tasks_dir).glob(f"{tier}_*.json")
+    paths = [path for tier in ("easy", "med", "hard") for path in Path(tasks_dir).glob(f"{tier}_*.json")
              if path.stem.split("_", 1)[1].isdigit()]
-    return sorted(paths, key=lambda path: (TIERS.index(path.stem.split("_")[0]), int(path.stem.split("_")[1])))
+    return sorted(paths, key=lambda path: (TIERS.index(tier_of(path.stem)), int(path.stem.split("_")[1])))
 
 
 def find(node, wanted):
@@ -141,7 +146,7 @@ def score_model(records, best=None):
         "score": rate(riscv),
         "ci95": wilson(passes, len(riscv)),
         "attempts": len(riscv),
-        "tiers": {tier: rate([r for r in riscv if r["task"].startswith(tier + "_")]) for tier in TIERS},
+        "tiers": {tier: rate([r for r in riscv if tier_of(r["task"]) == tier]) for tier in TIERS},
         "cases": sum(r["passed"] for r in riscv) / cases_total if cases_total else None,
         "comprehension": rate(python),
         "codegen": sum(rv * py for rv, py in paired) / weight if weight else None,
@@ -165,7 +170,7 @@ How to read the scorecard (one "attempt" = one model's answer to one task):
 | --- | --- | --- |
 | Vex Score % | percent, 0-100 | Attempts that passed every test case / all graded attempts. The headline; 7 of 8 cases right is a fail. |
 | (95% CI) | percent range | Range the true pass rate plausibly lies in given the number of attempts. Overlapping ranges = no proven difference. |
-| easy % / med % / hard % | percent, 0-100 | Vex Score on tasks named easy_*, med_*, hard_* only. |
+| easy % / med % / hard % / vex4 % | percent, 0-100 | Vex Score on tasks named easy_*, med_*, hard_*, par_* only. |
 | Cases % | percent, 0-100 | Individual test cases passed / all test cases (partial credit; not part of the Vex Score). |
 | Comprehension % | percent, 0-100 | Pass rate when translating the same tasks to Python: did the model understand the spec? |
 | Codegen % | percent, 0-100 | Assembly pass rate on the tasks the model solved in Python: given it understood, could it write the assembly? |

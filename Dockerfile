@@ -9,3 +9,4 @@ RUN apt-get update \
 WORKDIR /app
 COPY Dockerfile VEX_SPEC.md check_tasks.py diagnose.py grade.py misreadings.py score.py task_inputs.py test_harness.py vex.py ./
 COPY tasks/ ./tasks/
+COPY vex4/ ./vex4/
