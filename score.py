@@ -15,8 +15,13 @@ Several summaries of the same mode are treated as repeated samples of each task.
                  to the fewest any scored model needed for the same task, averaged over tasks
                  (1.00 = always the fastest). Passing solutions only; not part of the Vex Score.
 
-API_ERROR and GRADER_ERROR records are infrastructure failures: they are left out of every
+API_ERROR, GRADER_ERROR and TASK_ERROR records are infrastructure failures: they are left out of every
 denominator and counted in the Excluded column.
+
+Valkyrie runs of the Harbor dataset can be scored too: pass files saved by `valk run results RUN_ID`.
+Those rows are labelled "<model> [harbor]" and are never pooled with run_bench.py rows, because an
+agent working in a sandbox is a different condition from a single completion. The model name is read
+from the file; override it with FILE=NAME. Several result files with the same name pool as samples.
 """
 import argparse
 from collections import Counter, defaultdict
@@ -26,14 +31,58 @@ from pathlib import Path
 import statistics
 
 TIERS = ("easy", "med", "hard")
-INFRA = {"API_ERROR", "GRADER_ERROR"}
+INFRA = {"API_ERROR", "GRADER_ERROR", "TASK_ERROR"}
 DEFAULT_SUMMARIES = ["bench_outputs/summary.json", "bench_outputs/summary_python.json"]
+
+
+def find(node, wanted):
+    """First value in nested JSON for which wanted(key, value) is true, searching breadth-first."""
+    queue = [node]
+    while queue:
+        current = queue.pop(0)
+        children = current.items() if isinstance(current, dict) else enumerate(current) if isinstance(current, list) else ()
+        for key, value in children:
+            if wanted(key, value):
+                return value
+            queue.append(value)
+    return None
+
+
+def valkyrie_records(results, label):
+    """Records from a `valk run results` file. Each task's entry holds the details.json our verifier wrote."""
+    model = label or find(results.get("benchmark_arguments"), lambda k, v: k == "model" and isinstance(v, str) and v)
+    model = f"{model or 'unknown model'} [harbor]"
+    records = []
+    for task_id, entry in (results.get("evaluation_results") or {}).items():
+        details = entry if isinstance(entry.get("scores"), dict) else find(
+            entry, lambda k, v: isinstance(v, dict) and isinstance(v.get("scores"), dict)) or {}
+        scores, meta = details.get("scores") or {}, details.get("metadata") or {}
+        reward = (scores.get("reward") or {}).get("value")
+        if details.get("status") == "error" or reward is None:
+            # The verifier reports a missing solution file as an error; that one is the agent's failure.
+            status = "NO_SOLUTION" if "missing" in str(meta.get("error", "")) else "GRADER_ERROR"
+        else:
+            status = meta.get("grader_status") or ("PASS" if reward >= 1 else "FAIL")
+        records.append({"model": model, "task": task_id.rsplit("/", 1)[-1], "mode": "riscv", "status": status,
+                        "passed": int(meta.get("passed") or 0), "total": int(meta.get("total") or 0),
+                        "instructions": (scores.get("instructions") or {}).get("value"),
+                        "latency_s": (entry.get("task_breakdown") or {}).get("agent_run_duration")})
+    scored = {record["task"] for record in records}
+    for task_id in results.get("task_errors") or {}:
+        if task_id.rsplit("/", 1)[-1] not in scored:
+            records.append({"model": model, "task": task_id.rsplit("/", 1)[-1], "mode": "riscv",
+                            "status": "TASK_ERROR", "passed": 0, "total": 0})
+    return records
 
 
 def load_records(paths):
     records = []
     for path in paths:
+        path, _, label = str(path).partition("=")
         summary = json.loads(Path(path).read_text(encoding="utf-8"))
+        if "evaluation_results" in summary:
+            records.extend(valkyrie_records(summary, label))
+            continue
         for record in summary["results"]:
             records.append({**record, "mode": record.get("mode") or summary.get("mode", "riscv")})
     return records
@@ -102,9 +151,30 @@ def num(value, spec):
     return "-" if value is None else format(value, spec)
 
 
-def markdown_table(scores):
-    header = ["Model", "Vex Score (95% CI)", *TIERS, "Cases", "Comprehension", "Codegen",
-              "Latency (s)", "Tokens", "Run cost", "RISC-V failures", "Excluded"]
+LEGEND = """\
+How to read the scorecard (one "attempt" = one model's answer to one task):
+
+| Column | Unit | Meaning |
+| --- | --- | --- |
+| Vex Score % | percent, 0-100 | Attempts that passed every test case / all graded attempts. The headline; 7 of 8 cases right is a fail. |
+| (95% CI) | percent range | Range the true pass rate plausibly lies in given the number of attempts. Overlapping ranges = no proven difference. |
+| easy % / med % / hard % | percent, 0-100 | Vex Score on tasks named easy_*, med_*, hard_* only. |
+| Cases % | percent, 0-100 | Individual test cases passed / all test cases (partial credit; not part of the Vex Score). |
+| Comprehension % | percent, 0-100 | Pass rate when translating the same tasks to Python: did the model understand the spec? |
+| Codegen % | percent, 0-100 | Assembly pass rate on the tasks the model solved in Python: given it understood, could it write the assembly? |
+| Latency (s) | seconds | Median time per attempt (request time for run_bench.py, agent run time for Harbor). |
+| Tokens | output tokens | Mean output tokens per attempt, reasoning included. |
+| Run cost (x best) | ratio, >= 1.00 | Instructions the passing assembly executed / the fewest any scored model needed on that task, averaged. 1.00 = always the fastest. |
+| RISC-V failures | attempts | Failed attempts by type. |
+| Excluded | attempts | Dropped from every column above because the infrastructure failed (API, grader or sandbox), not the model. |
+
+"-" means not measured for that row. "[harbor]" rows are agent runs on Valkyrie; they are a different
+condition from run_bench.py rows and should not be compared with them directly."""
+
+
+def markdown_table(scores, legend=True):
+    header = ["Model", "Vex Score % (95% CI)", *(f"{tier} %" for tier in TIERS), "Cases %", "Comprehension %",
+              "Codegen %", "Latency (s)", "Tokens", "Run cost (x best)", "RISC-V failures", "Excluded"]
     lines = ["| " + " | ".join(header) + " |", "|" + " --- |" * len(header)]
     for model, s in sorted(scores.items(), key=lambda item: -(item[1]["score"] or 0)):
         interval = f" ({pct(s['ci95'][0])}-{pct(s['ci95'][1])})" if s["ci95"] else ""
@@ -115,7 +185,7 @@ def markdown_table(scores):
             num(s["latency_s"], ".0f"), num(s["output_tokens"], ".0f"), num(s["run_cost_vs_best"], ".2f"),
             failures, str(s["excluded"]),
         ]) + " |")
-    return "\n".join(lines)
+    return "\n".join(lines) + (f"\n\n{LEGEND}" if legend else "")
 
 
 def score_summaries(paths):
@@ -129,15 +199,18 @@ def score_summaries(paths):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("summaries", nargs="*", help=f"summary files (default: {' '.join(DEFAULT_SUMMARIES)})")
+    parser.add_argument("summaries", nargs="*",
+                        help=f"run_bench.py summaries and/or `valk run results` files, optionally FILE=MODEL "
+                             f"(default: {' '.join(DEFAULT_SUMMARIES)})")
     parser.add_argument("--json", type=Path, help="also write the scores to this JSON file")
+    parser.add_argument("--no-legend", action="store_true", help="print only the table, without the column guide")
     args = parser.parse_args()
     paths = args.summaries or [p for p in DEFAULT_SUMMARIES if Path(p).is_file()]
     if not paths:
         parser.error("no summary files found; run run_bench.py first or pass summary paths")
 
     scores = score_summaries(paths)
-    print(markdown_table(scores))
+    print(markdown_table(scores, legend=not args.no_legend))
     if args.json:
         args.json.write_text(json.dumps(scores, indent=2) + "\n", encoding="utf-8")
 
