@@ -1,0 +1,98 @@
+{
+ "name": "par_112",
+ "vex_code": "fn h1(x, y) {\n    let t = y - (x < (y > 6 - x) + 7) - 3;\n    if (5 - (y + y)) {\n        t = t - (9 > 9) * y;\n    } else {\n        t = 7 - (x - (t < t - y) + y);\n    }\n    return (t - (x == t)) - t;\n}\n\nfn h2(x, y) {\n    let t = (y * (y + y)) - 8;\n    if ((y < t * (y * x - y)) * (x * t - (y < 2))) {\n        t = 9 + t - 6;\n    } else {\n        t = (y - (y != t > y) + (x == x * 5)) == 8 - x;\n    }\n    return y == x * y;\n}\n\nfn solve(arr, n, k) {\n    let a = k + 1 - k;\n    let b = n + (n + k) * arr[4];\n    let c = (5 + a < a) + 5 + (k + arr[n] < (a > arr[n])) + 1;\n    let d = n - n;\n    if (b + d <= 8) {\n        par {\n            arr[3] = b * n;\n            let i1 = 1;\n            while (n - i1) {\n                a = k - (7 * a) - 4 * 5;\n                if (d - k) {\n                    a = 6 - k == arr[i1] + i1;\n                    b = arr[i1 + 1] + h1(n, b) - c;\n                } else {\n                    a = (arr[i1] < c) < (c + arr[n]) + (k < d);\n                }\n                i1 = i1 + 1;\n            }\n            d = 1 - (n * a) < a;\n            if (3 * (arr[n] * (a < c + 8))) {\n                a = (c == (b - c)) / n + h1(n, n);\n                k = k % 11;\n            } else {\n                arr[2] = c + n + ((c + a - n) == a);\n                arr[3] = c / ((n + arr[1]) < d) + (k / (arr[n] % n) > arr[3]);\n            }\n        } {\n            let i2 = 1;\n            while (n - i2) {\n                if (n != d) {\n                    b = i2 - 7;\n                    d = (k > 8 - 8) * arr[n - i2];\n                } else {\n                    d = d % 23;\n                    arr[i2] = k + 4 + n;\n                    arr[i2] = arr[n] / a;\n                }\n                c = (d - a + arr[i2 + 1]) % 7;\n                i2 = i2 + 1;\n            }\n            arr[2] = arr[1] + b;\n            b = arr[3] == h2(d, k) + c;\n        }\n        arr[2] = arr[4] % (d % (arr[1] - 9 + 8)) < d;\n    } else {\n        if (n - d) {\n            c = 7 * d <= arr[n];\n            k = 5 != (a * n) + c;\n        } else {\n            if (c + arr[1] < c) {\n                arr[1] = 6 - d;\n                c = k % 1 < arr[n] * a;\n            } else {\n                d = (d - k * c) - a;\n                a = ((k > k) * 2) - arr[4] - c * (a - (d + 7 - 6) / a);\n            }\n        }\n        b = b + (arr[n] + arr[n] - n) == k;\n        par {\n            arr[0] = d + (k > c);\n            let i3 = 1;\n            while (n + i3) {\n                b = arr[3] * n + (arr[1] != i3 + c);\n                i3 = i3 - 1;\n            }\n            c = c % 13;\n        } {\n            let i4 = 1;\n            while (n + i4) {\n                d = arr[n + i4] < i4;\n                if ((a + (1 % b) / (9 + c - n)) * 1 + arr[n]) {\n                    arr[i4] = d - c / h1(a, n) - arr[i4];\n                    d = i4 + (6 - k) * (3 <= c % arr[i4 - 1]) <= (arr[i4] % (n + a * i4) % i4);\n                } else {\n                    arr[i4] = (1 + c) + arr[n] - c + c;\n                    d = b * 1 == c;\n                    c = c % 11;\n                }\n                i4 = i4 - 1;\n            }\n            c = c - a + 1;\n        }\n    }\n    let s = 0;\n    let q = 1;\n    while ((n + 1) - q) {\n        s = (s * 3) + arr[q];\n        q = q + 1;\n    }\n    return s + c + d * k;\n}\n",
+ "signature": [
+  "arr",
+  "int",
+  "int"
+ ],
+ "test_cases": [
+  [
+   [
+    3,
+    -4,
+    5,
+    -9
+   ],
+   4,
+   7
+  ],
+  [
+   [
+    -3,
+    -5,
+    -9,
+    -7
+   ],
+   4,
+   2
+  ],
+  [
+   [
+    6,
+    3,
+    -6,
+    1,
+    9
+   ],
+   5,
+   -2
+  ],
+  [
+   [
+    4,
+    -6,
+    6,
+    -4,
+    -2
+   ],
+   5,
+   1
+  ],
+  [
+   [
+    8,
+    -2,
+    -3,
+    -1,
+    -4,
+    -9
+   ],
+   6,
+   -5
+  ],
+  [
+   [
+    9,
+    -9,
+    -7,
+    4,
+    4
+   ],
+   5,
+   3
+  ]
+ ],
+ "expected": [
+  -267,
+  -82,
+  -1263,
+  157,
+  -9003,
+  1712
+ ],
+ "rule_differs": {
+  "dir_flip": 6,
+  "write0": 6,
+  "while_nz": 6,
+  "else_swap": 6,
+  "par_else": 5,
+  "op5": 6,
+  "split": 6,
+  "slices": 6
+ },
+ "lines": 112,
+ "seed": 7203721,
+ "target": 110,
+ "var_div": true
+}
