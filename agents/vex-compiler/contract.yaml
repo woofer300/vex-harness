@@ -1,0 +1,27 @@
+name: vex-compiler
+install_cmd: bash setup.sh
+run_cmd: >-
+  python /bundle/vex-compiler/run_agent.py
+  "{problem_statement_path}"
+  "{task_id}"
+  --model "{model}"
+  --base-url "{base_url}"
+final_output: /logs/vex-compiler
+
+secrets:
+  OPENAI_API_KEY: modal-model-key
+
+defaults:
+  model:
+    type: str
+    required: true
+    description: >-
+      Exact Modal Model API model name from the dashboard request example,
+      e.g. deepseek-ai/DeepSeek-V4.1-Flash-1017
+
+kwargs:
+  base_url:
+    type: str
+    required: false
+    default: https://zb98--ep-deepseek-v4-1-flash-1017-server.us-west.modal.direct/v1
+    description: OpenAI-compatible Modal Model API base URL (service URL + /v1)
