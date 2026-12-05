@@ -18,7 +18,13 @@ from vex import Parser, tokenize
 
 REPO_ROOT = Path(__file__).resolve().parent
 GATEWAY_URL = "https://ai-gateway.vercel.sh/v1"
-DEFAULT_MODELS = ["openai/gpt-5.2", "anthropic/claude-sonnet-4.5", "google/gemini-3.1-pro-preview"]
+# A flagship and a small model from each major lab, plus two open-weight models (gateway IDs, checked 2026-12-05).
+DEFAULT_MODELS = [
+    "openai/gpt-6.2-sol", "openai/gpt-6-luna",
+    "anthropic/claude-opus-5.5", "anthropic/claude-haiku-5.5",
+    "google/gemini-4-carbon", "google/gemini-3.8-flash",
+    "deepseek/deepseek-v4.1-flash-1017", "meta/muse-spark-open",
+]
 DEFAULT_TASKS = [f"tasks/{tier}_{i}.json" for tier in ("easy", "med", "hard") for i in range(1, 5)]
 C_TYPES = {"int": "int64_t", "arr": "int64_t *, pointer to the array's first element arr[1]"}
 PY_TYPES = {"int": "int", "arr": "list[int]"}
