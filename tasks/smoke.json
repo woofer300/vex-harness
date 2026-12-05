@@ -1,0 +1,10 @@
+{
+  "name": "smoke",
+  "vex_code": "fn solve(a, b) { return a - b; }",
+  "signature": ["int", "int"],
+  "test_cases": [
+    [9, 4],
+    [-7, 5],
+    [4294967296, 0]
+  ]
+}
