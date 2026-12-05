@@ -1,6 +1,7 @@
 """Run the Vex benchmark: ask models to compile Vex tasks to RV64IM (or translate them to Python) and grade them."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+import difflib
 import json
 import os
 from pathlib import Path
@@ -17,7 +18,7 @@ REPO_ROOT = Path(__file__).resolve().parent
 GATEWAY_URL = "https://ai-gateway.vercel.sh/v1"
 DEFAULT_MODELS = ["openai/gpt-5.2", "anthropic/claude-sonnet-4.5", "google/gemini-3.1-pro-preview"]
 DEFAULT_TASKS = [f"tasks/{tier}_{i}.json" for tier in ("easy", "med", "hard") for i in range(1, 5)]
-C_TYPES = {"int": "int64_t", "arr": "int64_t *"}
+C_TYPES = {"int": "int64_t", "arr": "int64_t *, pointer to the array's first element arr[1]"}
 PY_TYPES = {"int": "int", "arr": "list[int]"}
 
 RISCV_SYSTEM = (
@@ -35,13 +36,14 @@ RISCV_TEMPLATE = """Below is the Vex language specification, followed by a Vex p
 {vex_code}
 </program>
 
-The entry point `solve` is called from C with this prototype:
-    int64_t solve({c_params});
+The entry point `solve` uses Vex-ABI (see the spec), NOT the standard LP64 convention. For this program the exact register mapping is:
+{abi_mapping}
+    return value -> a1 (NOT a0)
 
 Requirements:
 - Use only RV64I base and M extension instructions (standard assembler pseudo-instructions are fine).
 - Export the entry point with `.globl solve` and implement every function the program defines.
-- Follow the LP64 calling convention described in the spec.
+- `solve` must follow Vex-ABI exactly as mapped above; preserve `ra`, `sp`, and `s0`-`s11`, and keep `sp` 16-byte aligned.
 - Output ONLY the contents of the `.s` file."""
 
 PYTHON_SYSTEM = (
@@ -97,12 +99,25 @@ def repo_relative(path):
         sys.exit(f"{path} must be inside {REPO_ROOT} so it is visible in the Docker mount")
 
 
+def check_models(client, models):
+    try:
+        available = {model.id for model in client.models.list()}
+    except Exception:
+        return
+    unknown = [model for model in models if model not in available]
+    if unknown:
+        hints = [f"{m} (did you mean {', '.join(difflib.get_close_matches(m, available, n=1)) or '?'})" for m in unknown]
+        sys.exit("Unknown model(s) on the gateway: " + "; ".join(hints))
+
+
 def build_messages(spec, task, mode):
     names = Parser(tokenize(task["vex_code"])).parse_program()["solve"][0]
     user = MODES[mode]["template"].format(
         spec=spec.strip(),
         vex_code=task["vex_code"].strip(),
-        c_params=", ".join(C_TYPES[kind] for kind in task["signature"]) or "void",
+        abi_mapping="\n".join(f"    {name} -> a{7 - index}   ({C_TYPES[kind]})"
+                              for index, (name, kind) in enumerate(zip(names, task["signature"])))
+        or "    (no arguments)",
         py_params=", ".join(f"{name}: {PY_TYPES[kind]}" for name, kind in zip(names, task["signature"])),
     )
     return [{"role": "system", "content": MODES[mode]["system"]}, {"role": "user", "content": user}]
@@ -131,9 +146,12 @@ def run_one(client, args, spec, model, task_rel, task):
     started = time.monotonic()
     try:
         extra = {"max_tokens": args.max_tokens} if args.max_tokens else {}
+        if args.reasoning_effort != "default":
+            extra["extra_body"] = {"reasoning": {"effort": args.reasoning_effort}}
         messages = build_messages(spec, task, args.mode)
         response = client.chat.completions.create(model=model, messages=messages, **extra)
         content = response.choices[0].message.content or ""
+        record["finish_reason"] = response.choices[0].finish_reason
         record["usage"] = response.usage.model_dump() if response.usage else None
     except Exception as exc:
         record.update(status="API_ERROR", passed=0, error=f"{type(exc).__name__}: {exc}",
@@ -146,7 +164,8 @@ def run_one(client, args, spec, model, task_rel, task):
         verdict = grade(task_rel, output_rel, args.mode)
         record.update(status=verdict.get("status"), passed=verdict.get("passed", 0),
                       total=verdict.get("total") or record["total"], error=verdict.get("error", ""))
-    print(f"[{args.mode}] {model} / {task['name']}: {record['status']} ({record['passed']}/{record['total']})",
+    reason = f" - {record['error'][:160]}" if record["status"] in ("API_ERROR", "GRADER_ERROR") else ""
+    print(f"[{args.mode}] {model} / {task['name']}: {record['status']} ({record['passed']}/{record['total']}){reason}",
           flush=True)
     return record
 
@@ -168,17 +187,22 @@ def main():
                         help="riscv: compile to RV64IM assembly; python: translate to Python 3 (spec-comprehension control)")
     parser.add_argument("--models", nargs="+", default=DEFAULT_MODELS)
     parser.add_argument("--tasks", nargs="+", default=DEFAULT_TASKS)
-    parser.add_argument("--out", default="pilot_outputs", help="output directory (relative to the repo root)")
+    parser.add_argument("--out", default="bench_outputs", help="output directory (relative to the repo root)")
     parser.add_argument("--base-url", default=GATEWAY_URL)
     parser.add_argument("--max-tokens", type=int, default=None)
+    parser.add_argument("--reasoning-effort", choices=["none", "low", "medium", "high", "default"], default="high",
+                        help="sent as reasoning.effort to the gateway ('none' turns reasoning off); "
+                             "'default' sends nothing so each provider uses its own default")
     parser.add_argument("--jobs", type=int, default=4, help="parallel (model, task) runs")
     args = parser.parse_args()
+    args.out = repo_relative(REPO_ROOT / args.out).as_posix()
 
     load_dotenv()
     api_key = os.environ.get("AI_GATEWAY_API_KEY")
     if not api_key:
         sys.exit("AI_GATEWAY_API_KEY is not set (export it or add it to .env)")
     client = OpenAI(api_key=api_key, base_url=args.base_url, timeout=600, max_retries=2)
+    check_models(client, args.models)
     spec = (REPO_ROOT / "VEX_SPEC.md").read_text(encoding="utf-8")
     tasks = [(rel, json.loads((REPO_ROOT / rel).read_text(encoding="utf-8")))
              for rel in map(repo_relative, args.tasks)]
@@ -191,7 +215,8 @@ def main():
     table = markdown_table(results, args.models, task_names)
     summary_path = REPO_ROOT / args.out / MODES[args.mode]["summary"]
     summary_path.parent.mkdir(parents=True, exist_ok=True)
-    summary_path.write_text(json.dumps({"mode": args.mode, "models": args.models, "tasks": task_names,
+    summary_path.write_text(json.dumps({"mode": args.mode, "reasoning_effort": args.reasoning_effort,
+                                        "models": args.models, "tasks": task_names,
                                         "results": results, "table": table}, indent=2) + "\n", encoding="utf-8")
     print()
     print(table)

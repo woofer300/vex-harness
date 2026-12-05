@@ -33,7 +33,7 @@ class HarnessSmokeTests(unittest.TestCase):
         return grade_source(f".text\n.globl solve\nsolve:\n    {instructions}\n    ret\n")
 
     def test_valid_assembly(self):
-        result = self.grade_assembly("sub a0, a0, a1")
+        result = self.grade_assembly("sub a1, a7, a6")
         self.assertEqual(result["status"], "PASS", result)
         self.assertEqual(result["passed"], 3, result)
         self.assertEqual(result["total"], 3, result)
@@ -44,19 +44,34 @@ class HarnessSmokeTests(unittest.TestCase):
         self.assertEqual(result["passed"], 0, result)
 
     def test_wrong_logic(self):
-        result = self.grade_assembly("add a0, a0, a1")
+        result = self.grade_assembly("add a1, a7, a6")
         self.assertEqual(result["status"], "WRONG_ANSWER", result)
         self.assertEqual(result["passed"], 1, result)
 
+    def test_standard_abi_fails(self):
+        result = self.grade_assembly("sub a0, a0, a1")
+        self.assertEqual(result["status"], "WRONG_ANSWER", result)
+        self.assertEqual(result["passed"], 0, result)
+
+    def test_vex_abi_args_but_return_in_a0_fails(self):
+        result = self.grade_assembly("sub a0, a7, a6")
+        self.assertEqual(result["status"], "WRONG_ANSWER", result)
+        self.assertEqual(result["passed"], 0, result)
+
+    def test_standard_abi_args_but_return_in_a1_fails(self):
+        result = self.grade_assembly("sub a1, a0, a1")
+        self.assertEqual(result["status"], "WRONG_ANSWER", result)
+        self.assertEqual(result["passed"], 0, result)
+
     def test_fenced_assembly(self):
-        body = ".text\n.globl solve\nsolve:\n    sub a0, a0, a1\n    ret\n"
+        body = ".text\n.globl solve\nsolve:\n    sub a1, a7, a6\n    ret\n"
         for tag in ("", "asm", "riscv", "assembly", "s", "ASSEMBLY", "asm  "):
             with self.subTest(tag=tag):
                 result = grade_source(f"\n  \n```{tag}\n{body}  ```  \n\n")
                 self.assertEqual(result["status"], "PASS", result)
 
     def test_unknown_fence_tag_is_not_stripped(self):
-        body = ".text\n.globl solve\nsolve:\n    sub a0, a0, a1\n    ret\n"
+        body = ".text\n.globl solve\nsolve:\n    sub a1, a7, a6\n    ret\n"
         result = grade_source(f"```python\n{body}```\n")
         self.assertEqual(result["status"], "ASSEMBLE_ERROR", result)
 

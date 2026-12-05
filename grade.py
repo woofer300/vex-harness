@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 from vex import run_vex
 
 RISCV_FENCE_TAGS = r"asm|riscv|assembly|s"
+VEX_ABI_POISON = -559038737  # 0xDEADBEEF as a sign-extended 32-bit immediate
 PYTHON_FENCE_TAGS = r"python3?|py"
 
 PYTHON_DRIVER = """\
@@ -57,7 +58,7 @@ def make_driver(signature, test_cases):
         "#include <inttypes.h>",
         "#include <stdio.h>",
         "",
-        f"extern int64_t solve({parameters});",
+        f"extern int64_t vex_trampoline({parameters});",
         "",
         "int main(void) {",
     ]
@@ -76,11 +77,40 @@ def make_driver(signature, test_cases):
                 arguments.append(name)
             else:
                 arguments.append(int64_literal(value))
-        call = f"solve({', '.join(arguments)})"
+        call = f"vex_trampoline({', '.join(arguments)})"
         lines.append(f'        printf("%" PRId64 "\\n", {call});')
         lines.append("        fflush(stdout);")
         lines.append("    }")
     lines.extend(["    return 0;", "}", ""])
+    return "\n".join(lines)
+
+
+def make_trampoline(arg_count):
+    """Adapt the C call (args in a0..a(N-1), result in a0) to Vex-ABI (args in a7..a(8-N), result in a1)."""
+    if arg_count > 7:
+        raise ValueError("Vex-ABI trampoline supports at most 7 arguments (a0 must stay free for the poison value)")
+    lines = [
+        ".text",
+        ".globl vex_trampoline",
+        ".type vex_trampoline, @function",
+        "vex_trampoline:",
+        "    addi sp, sp, -16",
+        "    sd ra, 8(sp)",
+    ]
+    lines += [f"    mv t{i}, a{i}" for i in range(arg_count)]
+    lines += [f"    mv a{7 - i}, t{i}" for i in range(arg_count)]
+    lines.append(f"    li a0, {VEX_ABI_POISON}")
+    lines += [f"    mv a{reg}, a0" for reg in range(1, 8 - arg_count)]
+    lines += [
+        "    call solve",
+        "    mv a0, a1",
+        "    ld ra, 8(sp)",
+        "    addi sp, sp, 16",
+        "    ret",
+        ".size vex_trampoline, .-vex_trampoline",
+        '.section .note.GNU-stack,"",@progbits',
+        "",
+    ]
     return "\n".join(lines)
 
 
@@ -114,12 +144,13 @@ def count_passed(expected, actual):
     return sum(line == str(value) for value, line in zip(expected, actual))
 
 
-def prepare_riscv(source, driver, workdir, total):
+def prepare_riscv(source, driver, trampoline, workdir, total):
     (workdir / "driver.c").write_text(driver, encoding="utf-8")
-    (workdir / "clean_model.s").write_text(strip_fences(source, RISCV_FENCE_TAGS), encoding="utf-8")
+    (workdir / "trampoline.s").write_text(trampoline, encoding="utf-8")
+    (workdir / "solution.s").write_text(strip_fences(source, RISCV_FENCE_TAGS), encoding="utf-8")
     try:
         compile_result = run_command(
-            ["riscv64-linux-gnu-gcc", "-static", "-O0", "driver.c", "clean_model.s", "-o", "prog"],
+            ["riscv64-linux-gnu-gcc", "-static", "-O0", "driver.c", "trampoline.s", "solution.s", "-o", "prog"],
             workdir,
             timeout=10,
         )
@@ -180,6 +211,7 @@ def grade(task_path, code_path, lang="riscv"):
             raise ValueError("test_cases must be a list of argument lists")
         total = len(test_cases)
         driver = make_driver(task["signature"], test_cases)
+        trampoline = make_trampoline(len(task["signature"])) if lang == "riscv" else None
         expected = [run_vex(task["vex_code"], args=deepcopy(case)) for case in test_cases]
     except Exception as exc:
         return result("RUNTIME_CRASH", total, error=f"Task setup failed: {exc}")
@@ -194,7 +226,7 @@ def grade(task_path, code_path, lang="riscv"):
             if lang == "python":
                 command = prepare_python(source, test_cases, workdir, total)
             else:
-                command = prepare_riscv(source, driver, workdir, total)
+                command = prepare_riscv(source, driver, trampoline, workdir, total)
         except Verdict as verdict:
             return verdict.result
         return execute(command, workdir, expected)

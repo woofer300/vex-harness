@@ -21,10 +21,14 @@ Vex is a statically-typed, imperative language operating on 64-bit signed intege
 - **Control Flow:** `if (expr) { ... } else { ... }`, `while (expr) { ... }`, `return expr;`.
 
 ## 3. RISC-V Compilation Target (RV64IM)
+This section applies only when compiling Vex to RISC-V assembly; it does not change Vex semantics.
 - Compile the provided Vex program into valid **RV64IM GNU assembly (`.s`)**.
 - Export the entry function with `.globl solve`.
-- Follow the standard RISC-V LP64 calling convention:
-  - Arguments in `a0`–`a7`, return value in `a0`.
-  - Preserve callee-saved registers (`s0`–`s11`, `sp`) and `ra` across function calls.
-  - Keep `sp` 16-byte aligned.
+- The entry point `solve` uses the non-standard **Vex-ABI** calling convention (NOT the standard LP64 convention):
+  - **Arguments are passed in reverse register order starting at `a7`:** the 1st argument is in `a7`, the 2nd in `a6`, the 3rd in `a5`, ..., the k-th in `a(8-k)`.
+  - **The return value MUST be placed in `a1`** (NOT `a0`).
+  - Example: for `fn solve(arr, n, k)`, `arr` arrives in `a7`, `n` in `a6`, `k` in `a5`, and the result is returned in `a1`.
+  - On entry, every `a` register that does not carry an argument holds garbage. `a0`–`a7` and `t0`–`t6` are caller-saved (`solve` may clobber them).
+  - Standard callee-saved rules still apply: preserve `ra`, `sp`, and `s0`–`s11`, and keep `sp` 16-byte aligned.
+  - Every call to `solve` uses Vex-ABI. Calls between your other functions may use any internally consistent convention (e.g. standard LP64).
 - Output ONLY valid assembly code. Do not include `main` or syscall I/O.
