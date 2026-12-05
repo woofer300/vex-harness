@@ -139,16 +139,16 @@ def grade(task_rel, output_rel, mode):
         return {"status": "GRADER_ERROR", "passed": 0, "error": f"exit {completed.returncode}: {output}"}
 
 
-def run_one(client, args, spec, model, task_rel, task):
-    record = {"model": model, "task": task["name"], "mode": args.mode, "task_path": task_rel.as_posix(),
+def run_one(client, args, spec, mode, model, task_rel, task):
+    record = {"model": model, "task": task["name"], "mode": mode, "task_path": task_rel.as_posix(),
               "total": len(task["test_cases"])}
-    output_rel = Path(args.out) / model_slug(model) / f"{task['name']}{MODES[args.mode]['ext']}"
+    output_rel = Path(args.out) / model_slug(model) / f"{task['name']}{MODES[mode]['ext']}"
     started = time.monotonic()
     try:
         extra = {"max_tokens": args.max_tokens} if args.max_tokens else {}
         if args.reasoning_effort != "default":
             extra["extra_body"] = {"reasoning": {"effort": args.reasoning_effort}}
-        messages = build_messages(spec, task, args.mode)
+        messages = build_messages(spec, task, mode)
         response = client.chat.completions.create(model=model, messages=messages, **extra)
         content = response.choices[0].message.content or ""
         record["finish_reason"] = response.choices[0].finish_reason
@@ -161,11 +161,11 @@ def run_one(client, args, spec, model, task_rel, task):
         (REPO_ROOT / output_rel).parent.mkdir(parents=True, exist_ok=True)
         (REPO_ROOT / output_rel).write_text(content, encoding="utf-8")
         record["output_path"] = output_rel.as_posix()
-        verdict = grade(task_rel, output_rel, args.mode)
+        verdict = grade(task_rel, output_rel, mode)
         record.update(status=verdict.get("status"), passed=verdict.get("passed", 0),
                       total=verdict.get("total") or record["total"], error=verdict.get("error", ""))
     reason = f" - {record['error'][:160]}" if record["status"] in ("API_ERROR", "GRADER_ERROR") else ""
-    print(f"[{args.mode}] {model} / {task['name']}: {record['status']} ({record['passed']}/{record['total']}){reason}",
+    print(f"[{mode}] {model} / {task['name']}: {record['status']} ({record['passed']}/{record['total']}){reason}",
           flush=True)
     return record
 
@@ -183,8 +183,9 @@ def markdown_table(results, models, task_names):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=sorted(MODES), default="riscv",
-                        help="riscv: compile to RV64IM assembly; python: translate to Python 3 (spec-comprehension control)")
+    parser.add_argument("--mode", choices=list(MODES), default=None,
+                        help="riscv: compile to RV64IM assembly; python: translate to Python 3 (spec-comprehension "
+                             "control). Default: both, riscv first, then python")
     parser.add_argument("--models", nargs="+", default=DEFAULT_MODELS)
     parser.add_argument("--tasks", nargs="+", default=DEFAULT_TASKS)
     parser.add_argument("--out", default="bench_outputs", help="output directory (relative to the repo root)")
@@ -207,20 +208,20 @@ def main():
     tasks = [(rel, json.loads((REPO_ROOT / rel).read_text(encoding="utf-8")))
              for rel in map(repo_relative, args.tasks)]
 
-    jobs = [(model, rel, task) for model in args.models for rel, task in tasks]
-    with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
-        results = list(pool.map(lambda job: run_one(client, args, spec, *job), jobs))
-
     task_names = [task["name"] for _, task in tasks]
-    table = markdown_table(results, args.models, task_names)
-    summary_path = REPO_ROOT / args.out / MODES[args.mode]["summary"]
-    summary_path.parent.mkdir(parents=True, exist_ok=True)
-    summary_path.write_text(json.dumps({"mode": args.mode, "reasoning_effort": args.reasoning_effort,
-                                        "models": args.models, "tasks": task_names,
-                                        "results": results, "table": table}, indent=2) + "\n", encoding="utf-8")
-    print()
-    print(table)
-    print(f"\nFull results: {summary_path.relative_to(REPO_ROOT)}")
+    for mode in [args.mode] if args.mode else list(MODES):
+        jobs = [(mode, model, rel, task) for model in args.models for rel, task in tasks]
+        with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
+            results = list(pool.map(lambda job: run_one(client, args, spec, *job), jobs))
+        table = markdown_table(results, args.models, task_names)
+        summary_path = REPO_ROOT / args.out / MODES[mode]["summary"]
+        summary_path.parent.mkdir(parents=True, exist_ok=True)
+        summary_path.write_text(json.dumps({"mode": mode, "reasoning_effort": args.reasoning_effort,
+                                            "models": args.models, "tasks": task_names,
+                                            "results": results, "table": table}, indent=2) + "\n", encoding="utf-8")
+        print(f"\n## {mode}\n")
+        print(table)
+        print(f"\nFull results: {summary_path.relative_to(REPO_ROOT)}\n")
 
 
 if __name__ == "__main__":
