@@ -43,6 +43,13 @@ class HarnessSmokeTests(unittest.TestCase):
         self.assertEqual(result["status"], "ASSEMBLE_ERROR", result)
         self.assertEqual(result["passed"], 0, result)
 
+    def test_instruction_count(self):
+        # solve runs 2 instructions per call (sub, ret) and smoke.json has 3 test cases.
+        self.assertEqual(self.grade_assembly("sub a1, a7, a6")["instructions"], 6)
+        looped = self.grade_assembly("li t0, 100\n1:  addi t0, t0, -1\n    bnez t0, 1b\n    sub a1, a7, a6")
+        self.assertEqual(looped["instructions"], 3 * (1 + 200 + 2), looped)
+        self.assertNotIn("instructions", self.grade_assembly("add a1, a7, a6"))
+
     def test_wrong_logic(self):
         result = self.grade_assembly("add a1, a7, a6")
         self.assertEqual(result["status"], "WRONG_ANSWER", result)

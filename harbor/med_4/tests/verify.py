@@ -34,10 +34,14 @@ def find_solution() -> Path | None:
     return matches[0] if matches else None
 
 
-def emit(status: str, reward: float, *, passed: float = 0.0, total: float = 0.0, meta: dict | None = None) -> None:
+def emit(status: str, reward: float, *, passed: float = 0.0, total: float = 0.0, meta: dict | None = None,
+         instructions: int | None = None) -> None:
+    # `instructions` is only measured for passing solutions (see grade.count_instructions); it is a
+    # side measurement and never changes the reward.
     scores = {
         "reward": {"value": float(reward)},
         "passed_fraction": {"value": float(reward)},
+        "instructions": {"value": None if instructions is None else float(instructions)},
     }
     evaluation = {
         "status": status,
@@ -49,6 +53,8 @@ def emit(status: str, reward: float, *, passed: float = 0.0, total: float = 0.0,
         },
     }
     rewards = {"reward": float(reward), "passed_fraction": float(reward)}
+    if instructions is not None:
+        rewards["instructions"] = float(instructions)
     out = Path("/logs/verifier")
     out.mkdir(parents=True, exist_ok=True)
     if write_grader_output is not None:
@@ -91,6 +97,7 @@ def main() -> int:
         passed=passed,
         total=total,
         meta={"grader_status": verdict.get("status"), "error": verdict.get("error", "")},
+        instructions=verdict.get("instructions"),
     )
     print(json.dumps({"reward": reward, **verdict}))
     return 0

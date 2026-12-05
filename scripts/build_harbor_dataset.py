@@ -91,10 +91,14 @@ def find_solution() -> Path | None:
     return matches[0] if matches else None
 
 
-def emit(status: str, reward: float, *, passed: float = 0.0, total: float = 0.0, meta: dict | None = None) -> None:
+def emit(status: str, reward: float, *, passed: float = 0.0, total: float = 0.0, meta: dict | None = None,
+         instructions: int | None = None) -> None:
+    # `instructions` is only measured for passing solutions (see grade.count_instructions); it is a
+    # side measurement and never changes the reward.
     scores = {
         "reward": {"value": float(reward)},
         "passed_fraction": {"value": float(reward)},
+        "instructions": {"value": None if instructions is None else float(instructions)},
     }
     evaluation = {
         "status": status,
@@ -106,6 +110,8 @@ def emit(status: str, reward: float, *, passed: float = 0.0, total: float = 0.0,
         },
     }
     rewards = {"reward": float(reward), "passed_fraction": float(reward)}
+    if instructions is not None:
+        rewards["instructions"] = float(instructions)
     out = Path("/logs/verifier")
     out.mkdir(parents=True, exist_ok=True)
     if write_grader_output is not None:
@@ -148,6 +154,7 @@ def main() -> int:
         passed=passed,
         total=total,
         meta={"grader_status": verdict.get("status"), "error": verdict.get("error", "")},
+        instructions=verdict.get("instructions"),
     )
     print(json.dumps({"reward": reward, **verdict}))
     return 0
@@ -160,12 +167,26 @@ if __name__ == "__main__":
 METRIC_PY = r'''# /// script
 # dependencies = []
 # ///
-"""Aggregate Vex Harbor rewards into mean / pass_rate."""
+"""Aggregate Vex Harbor rewards into mean / pass_rate.
+
+pass_rate (share of tasks with every hidden test passing) is the headline "Vex Score" that score.py
+reports for run_bench.py runs; pass_rate_ci95_low/high is its 95% Wilson interval.
+"""
 from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
+
+
+def wilson(successes: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    if n == 0:
+        return 0.0, 0.0
+    p = successes / n
+    centre = (p + z * z / (2 * n)) / (1 + z * z / n)
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
+    return max(0.0, centre - half), min(1.0, centre + half)
 
 
 def main(input_path: Path, output_path: Path) -> None:
@@ -185,9 +206,12 @@ def main(input_path: Path, output_path: Path) -> None:
         rewards.append(float(value))
 
     mean = sum(rewards) / len(rewards) if rewards else 0.0
-    pass_rate = sum(1 for value in rewards if value >= 1.0) / len(rewards) if rewards else 0.0
+    passes = sum(1 for value in rewards if value >= 1.0)
+    pass_rate = passes / len(rewards) if rewards else 0.0
+    low, high = wilson(passes, len(rewards))
     output_path.write_text(
-        json.dumps({"mean": mean, "pass_rate": pass_rate}, indent=2) + "\n",
+        json.dumps({"mean": mean, "pass_rate": pass_rate, "pass_rate_ci95_low": low, "pass_rate_ci95_high": high},
+                   indent=2) + "\n",
         encoding="utf-8",
     )
 
@@ -347,6 +371,11 @@ def build_with_sdk(pinned_image: str, spec: str) -> None:
         score_types={
             "reward": ScoreType(unit="1", description="1 if all hidden tests pass, else passed/total"),
             "passed_fraction": ScoreType(unit="1", description="Fraction of hidden test cases passed"),
+            "instructions": ScoreType(
+                unit="instructions",
+                description="Instructions executed inside the solution over all hidden tests; "
+                            "only measured when every test passes, and not part of the reward",
+            ),
         },
     )
 
@@ -369,6 +398,7 @@ def build_with_sdk(pinned_image: str, spec: str) -> None:
                 "scores": {
                     "reward": {"value": 1.0},
                     "passed_fraction": {"value": 1.0},
+                    "instructions": {"value": 412.0},
                 },
                 "metadata": {"passed": 6, "total": 6, "grader_status": "PASS"},
             },
@@ -378,7 +408,7 @@ def build_with_sdk(pinned_image: str, spec: str) -> None:
         encoding="utf-8",
     )
     (samples / "reward.json").write_text(
-        json.dumps({"reward": 1.0, "passed_fraction": 1.0}) + "\n",
+        json.dumps({"reward": 1.0, "passed_fraction": 1.0, "instructions": 412.0}) + "\n",
         encoding="utf-8",
     )
 

@@ -6,5 +6,9 @@
   "passed_fraction": {
     "unit": "1",
     "description": "Fraction of hidden test cases passed"
+  },
+  "instructions": {
+    "unit": "instructions",
+    "description": "Instructions executed inside the solution over all hidden tests; only measured when every test passes, and not part of the reward"
   }
 }

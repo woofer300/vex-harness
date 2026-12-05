@@ -12,6 +12,7 @@ from vex import run_vex
 RISCV_FENCE_TAGS = r"asm|riscv|assembly|s"
 VEX_ABI_POISON = -559038737  # 0xDEADBEEF as a sign-extended 32-bit immediate
 PYTHON_FENCE_TAGS = r"python3?|py"
+TRACE_PC = re.compile(r"^Trace \d+: \S+ \[[0-9a-f]+/([0-9a-f]+)/")
 
 PYTHON_DRIVER = """\
 import json
@@ -148,20 +149,48 @@ def prepare_riscv(source, driver, trampoline, workdir, total):
     (workdir / "driver.c").write_text(driver, encoding="utf-8")
     (workdir / "trampoline.s").write_text(trampoline, encoding="utf-8")
     (workdir / "solution.s").write_text(strip_fences(source, RISCV_FENCE_TAGS), encoding="utf-8")
-    try:
-        compile_result = run_command(
-            ["riscv64-linux-gnu-gcc", "-static", "-O0", "driver.c", "trampoline.s", "solution.s", "-o", "prog"],
-            workdir,
-            timeout=10,
-        )
-    except subprocess.TimeoutExpired:
-        raise Verdict("TIMEOUT", total, error="Compilation exceeded 10 seconds")
-    except OSError as exc:
-        raise Verdict("ASSEMBLE_ERROR", total, error=str(exc))
-    if compile_result.returncode != 0:
-        error = compile_result.stderr.strip() or f"GCC exited with status {compile_result.returncode}"
-        raise Verdict("ASSEMBLE_ERROR", total, error=error)
+    # The model's code is assembled to its own object so the link map shows where it was placed
+    # (count_instructions uses that to count only instructions executed inside the model's code).
+    for command in (
+        ["riscv64-linux-gnu-gcc", "-c", "solution.s", "-o", "solution.o"],
+        ["riscv64-linux-gnu-gcc", "-static", "-O0", "driver.c", "trampoline.s", "solution.o", "-o", "prog",
+         "-Wl,-Map=prog.map"],
+    ):
+        try:
+            compile_result = run_command(command, workdir, timeout=10)
+        except subprocess.TimeoutExpired:
+            raise Verdict("TIMEOUT", total, error="Compilation exceeded 10 seconds")
+        except OSError as exc:
+            raise Verdict("ASSEMBLE_ERROR", total, error=str(exc))
+        if compile_result.returncode != 0:
+            error = compile_result.stderr.strip() or f"GCC exited with status {compile_result.returncode}"
+            raise Verdict("ASSEMBLE_ERROR", total, error=error)
     return ["qemu-riscv64", "./prog"]
+
+
+def count_instructions(workdir, timeout=20):
+    """Instructions executed inside the model's code, summed over all test cases (None if it cannot be measured).
+
+    Re-runs the program under single-step QEMU with an execution trace and counts the trace entries whose
+    program counter falls inside solution.o. Only called for passing solutions, so the run is known to terminate.
+    """
+    try:
+        ranges = [(int(start, 16), int(start, 16) + int(size, 16)) for start, size in re.findall(
+            r"0x([0-9a-f]+)\s+0x([0-9a-f]+)\s+solution\.o\b", (workdir / "prog.map").read_text(encoding="utf-8"))]
+        run_result = run_command(
+            ["qemu-riscv64", "-singlestep", "-d", "exec,nochain", "-D", "trace.log", "./prog"], workdir, timeout)
+        if run_result.returncode != 0 or not ranges:
+            return None
+        count = 0
+        with open(workdir / "trace.log", encoding="utf-8", errors="replace") as trace:
+            for line in trace:
+                match = TRACE_PC.search(line)
+                if match:
+                    pc = int(match.group(1), 16)
+                    count += any(start <= pc < end for start, end in ranges)
+        return count or None
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        return None
 
 
 def prepare_python(source, test_cases, workdir, total):
@@ -229,7 +258,10 @@ def grade(task_path, code_path, lang="riscv"):
                 command = prepare_riscv(source, driver, trampoline, workdir, total)
         except Verdict as verdict:
             return verdict.result
-        return execute(command, workdir, expected)
+        verdict = execute(command, workdir, expected)
+        if lang == "riscv" and verdict["status"] == "PASS":
+            verdict["instructions"] = count_instructions(workdir)
+        return verdict
 
 
 def main():

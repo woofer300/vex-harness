@@ -6,6 +6,9 @@
     },
     "passed_fraction": {
       "value": 1.0
+    },
+    "instructions": {
+      "value": 412.0
     }
   },
   "metadata": {

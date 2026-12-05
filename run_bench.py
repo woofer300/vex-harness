@@ -12,6 +12,7 @@ import time
 
 from openai import OpenAI
 
+import score
 from vex import Parser, tokenize
 
 REPO_ROOT = Path(__file__).resolve().parent
@@ -163,7 +164,8 @@ def run_one(client, args, spec, mode, model, task_rel, task):
         record["output_path"] = output_rel.as_posix()
         verdict = grade(task_rel, output_rel, mode)
         record.update(status=verdict.get("status"), passed=verdict.get("passed", 0),
-                      total=verdict.get("total") or record["total"], error=verdict.get("error", ""))
+                      total=verdict.get("total") or record["total"], error=verdict.get("error", ""),
+                      instructions=verdict.get("instructions"))
     reason = f" - {record['error'][:160]}" if record["status"] in ("API_ERROR", "GRADER_ERROR") else ""
     print(f"[{mode}] {model} / {task['name']}: {record['status']} ({record['passed']}/{record['total']}){reason}",
           flush=True)
@@ -222,6 +224,11 @@ def main():
         print(f"\n## {mode}\n")
         print(table)
         print(f"\nFull results: {summary_path.relative_to(REPO_ROOT)}\n")
+
+    # Scorecard over every mode's summary in this output directory (see score.py).
+    summaries = [path for path in (REPO_ROOT / args.out / m["summary"] for m in MODES.values()) if path.is_file()]
+    print("## scorecard\n")
+    print(score.markdown_table(score.score_summaries(summaries)))
 
 
 if __name__ == "__main__":
