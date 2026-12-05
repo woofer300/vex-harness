@@ -1,0 +1,285 @@
+{
+  "GPT-6.2 Sol": {
+    "latency_s": 24.0,
+    "output_tokens": null,
+    "run_cost_vs_best": 1.0930562031465545,
+    "score": 0.9333333333333332,
+    "ci95": [
+      0.7068262528778539,
+      0.9879256130100708
+    ],
+    "attempts": 24,
+    "tiers": {
+      "med": 0.8,
+      "hard": 1.0,
+      "vex4": 1.0
+    },
+    "tiers_missing": [],
+    "cases": 0.9682539682539683,
+    "comprehension": null,
+    "codegen": null,
+    "failures": {
+      "WRONG_ANSWER": 1
+    },
+    "excluded": 0,
+    "how_run": "Local (Codex app)",
+    "source_name": "gpt-6.2-sol (codex, local)",
+    "passed": {
+      "med": "4/5",
+      "hard": "15/15",
+      "vex4": "4/4"
+    },
+    "tasks_not_passed": [
+      "med_1"
+    ]
+  },
+  "Claude Opus 5.5": {
+    "latency_s": 25.0,
+    "output_tokens": null,
+    "run_cost_vs_best": 1.216302139911867,
+    "score": 0.8111111111111111,
+    "ci95": [
+      0.6215265019410288,
+      0.9077817739211287
+    ],
+    "attempts": 28,
+    "tiers": {
+      "med": 1.0,
+      "hard": 0.9333333333333333,
+      "vex4": 0.5
+    },
+    "tiers_missing": [],
+    "cases": 0.9109848484848485,
+    "comprehension": null,
+    "codegen": null,
+    "failures": {
+      "TIMEOUT": 4,
+      "WRONG_ANSWER": 1
+    },
+    "excluded": 0,
+    "how_run": "Local (Claude Code)",
+    "source_name": "claude-opus (local)",
+    "passed": {
+      "med": "5/5",
+      "hard": "14/15",
+      "vex4": "4/8"
+    },
+    "tasks_not_passed": [
+      "hard_4",
+      "par_375",
+      "par_430"
+    ]
+  },
+  "DeepSeek V4.1 Flash": {
+    "latency_s": 102.07749675599999,
+    "output_tokens": null,
+    "run_cost_vs_best": 1.8196936376079487,
+    "score": 0.6611111111111111,
+    "ci95": [
+      0.48613318718123594,
+      0.8215805124596751
+    ],
+    "attempts": 24,
+    "tiers": {
+      "med": 0.8,
+      "hard": 0.9333333333333333,
+      "vex4": 0.25
+    },
+    "tiers_missing": [],
+    "cases": 0.8855421686746988,
+    "comprehension": null,
+    "codegen": null,
+    "failures": {
+      "WRONG_ANSWER": 3,
+      "NO_SOLUTION": 1,
+      "ASSEMBLE_ERROR": 1
+    },
+    "excluded": 0,
+    "how_run": "API (Valkyrie + Modal)",
+    "source_name": "deepseek-ai/DeepSeek-V4.1-Flash-1017 [harbor]",
+    "passed": {
+      "med": "4/5",
+      "hard": "14/15",
+      "vex4": "1/4"
+    },
+    "tasks_not_passed": [
+      "med_3",
+      "hard_10",
+      "par_112",
+      "par_203",
+      "par_375"
+    ]
+  },
+  "GPT-6.1 Terra": {
+    "latency_s": 24.5,
+    "output_tokens": null,
+    "run_cost_vs_best": 1.3664680372140068,
+    "score": 0.6444444444444444,
+    "ci95": [
+      0.4803384450179773,
+      0.8087629287456035
+    ],
+    "attempts": 24,
+    "tiers": {
+      "med": 1.0,
+      "hard": 0.9333333333333333,
+      "vex4": 0.0
+    },
+    "tiers_missing": [],
+    "cases": 0.9126984126984127,
+    "comprehension": null,
+    "codegen": null,
+    "failures": {
+      "ASSEMBLE_ERROR": 4,
+      "WRONG_ANSWER": 1
+    },
+    "excluded": 0,
+    "how_run": "Local (Codex app)",
+    "source_name": "gpt-6.1-terra (codex, local)",
+    "passed": {
+      "med": "5/5",
+      "hard": "14/15",
+      "vex4": "0/4"
+    },
+    "tasks_not_passed": [
+      "hard_2",
+      "par_112",
+      "par_203",
+      "par_375",
+      "par_430"
+    ]
+  },
+  "Kimi K3": {
+    "latency_s": 90.07445620499999,
+    "output_tokens": null,
+    "run_cost_vs_best": 1.6451681523992527,
+    "score": 0.6,
+    "ci95": [
+      0.44303323512555404,
+      0.7721836496930488
+    ],
+    "attempts": 24,
+    "tiers": {
+      "med": 0.8,
+      "hard": 1.0,
+      "vex4": 0.0
+    },
+    "tiers_missing": [],
+    "cases": 0.9520833333333333,
+    "comprehension": null,
+    "codegen": null,
+    "failures": {
+      "NO_SOLUTION": 4,
+      "WRONG_ANSWER": 1
+    },
+    "excluded": 0,
+    "how_run": "API (Valkyrie + Modal)",
+    "source_name": "moonshotai/Kimi-K3 [harbor]",
+    "passed": {
+      "med": "4/5",
+      "hard": "15/15",
+      "vex4": "0/4"
+    },
+    "tasks_not_passed": [
+      "med_1",
+      "par_112",
+      "par_203",
+      "par_375",
+      "par_430"
+    ]
+  },
+  "Claude Sonnet 5.5": {
+    "latency_s": 25.0,
+    "output_tokens": null,
+    "run_cost_vs_best": 1.4831212731753054,
+    "score": 0.5722222222222222,
+    "ci95": [
+      0.39952214531525104,
+      0.709658488644228
+    ],
+    "attempts": 28,
+    "tiers": {
+      "med": 1.0,
+      "hard": 0.4666666666666667,
+      "vex4": 0.25
+    },
+    "tiers_missing": [],
+    "cases": 0.6325757575757576,
+    "comprehension": null,
+    "codegen": null,
+    "failures": {
+      "WRONG_ANSWER": 8,
+      "TIMEOUT": 6
+    },
+    "excluded": 0,
+    "how_run": "Local (Claude Code)",
+    "source_name": "claude-sonnet-5.5 (local)",
+    "passed": {
+      "med": "5/5",
+      "hard": "7/15",
+      "vex4": "2/8"
+    },
+    "tasks_not_passed": [
+      "hard_2",
+      "hard_3",
+      "hard_4",
+      "hard_6",
+      "hard_8",
+      "hard_9",
+      "hard_10",
+      "hard_14",
+      "par_203",
+      "par_375",
+      "par_430"
+    ]
+  },
+  "Muse Spark Open": {
+    "latency_s": 15.654645428500018,
+    "output_tokens": null,
+    "run_cost_vs_best": 2.2724349444020473,
+    "score": 0.37777777777777777,
+    "ci95": [
+      0.23237821368960854,
+      0.5798548444438183
+    ],
+    "attempts": 24,
+    "tiers": {
+      "med": 0.6,
+      "hard": 0.5333333333333333,
+      "vex4": 0.0
+    },
+    "tiers_missing": [],
+    "cases": 0.5476190476190477,
+    "comprehension": null,
+    "codegen": null,
+    "failures": {
+      "ASSEMBLE_ERROR": 4,
+      "WRONG_ANSWER": 4,
+      "RUNTIME_CRASH": 3,
+      "ABI_VIOLATION": 2
+    },
+    "excluded": 0,
+    "how_run": "API (Valkyrie + Modal)",
+    "source_name": "meta-models/Muse-Spark-Open-816B-A42B [harbor]",
+    "passed": {
+      "med": "3/5",
+      "hard": "8/15",
+      "vex4": "0/4"
+    },
+    "tasks_not_passed": [
+      "med_1",
+      "med_4",
+      "hard_4",
+      "hard_5",
+      "hard_6",
+      "hard_7",
+      "hard_8",
+      "hard_9",
+      "hard_11",
+      "par_112",
+      "par_203",
+      "par_375",
+      "par_430"
+    ]
+  }
+}

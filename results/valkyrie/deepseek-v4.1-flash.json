@@ -1,0 +1,1367 @@
+{
+ "run_id": "b56d11db-0e47-4051-bc5c-47bcf014cae8",
+ "benchmark_name": "vex-bench",
+ "status": "FINISHED",
+ "started_at": "2026-12-05T21:45:20.435342",
+ "finished_at": "2026-12-05T22:00:04.778578",
+ "benchmark_arguments": {
+  "contract": {
+   "name": "vex-compiler",
+   "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+  },
+  "dataset": "vex-compile",
+  "dataset_version": {
+   "id": "vex-bench/vex-compile@3"
+  },
+  "concurrency": 8,
+  "sandbox_provider": "modal"
+ },
+ "metrics": [
+  {
+   "mean": 0.796875,
+   "pass_rate": 0.7916666666666666,
+   "pass_rate_ci95_low": 0.5952915551476452,
+   "pass_rate_ci95_high": 0.9075531089521192
+  }
+ ],
+ "average_task_breakdown": {
+  "sandbox_build_duration": 0.21643614850000384,
+  "agent_run_duration": 151.64207440483338,
+  "evaluation_run_duration": 11.849363590958335,
+  "sandbox_run_duration": 176.81147082075006
+ },
+ "evaluation_results": {
+  "par_203": {
+   "task_id": "par_203",
+   "rewards": {
+    "reward": 0.0,
+    "passed_fraction": 0.0
+   },
+   "verifier_result": {
+    "rewards": {
+     "reward": 0.0,
+     "passed_fraction": 0.0
+    },
+    "details": {
+     "status": "error",
+     "scores": {
+      "reward": {
+       "value": 0.0
+      },
+      "passed_fraction": {
+       "value": 0.0
+      },
+      "instructions": {
+       "value": null
+      }
+     },
+     "metadata": {
+      "passed": 0.0,
+      "total": 0.0,
+      "error": "missing /app/solution.s"
+     }
+    }
+   },
+   "metadata": {
+    "reward_source": "/logs/verifier/reward.json",
+    "verifier_exit_code": 0,
+    "verifier_output": "No assembly solution found\n",
+    "verifier_environment_mode": "separate"
+   },
+   "agent_caused_exit_reason": "TIMEOUT",
+   "task_breakdown": {
+    "evaluation_run_duration": 10.938229518000071,
+    "accounting_id": null,
+    "cumulative_time_credit_cap_seconds": null,
+    "external_service_credit_applied_seconds": null,
+    "generation_elapsed_seconds": 540.002299031,
+    "sandbox_build_duration": 0.153038901000059,
+    "agent_run_duration": 540.00229628,
+    "sandbox_run_duration": 563.7750064620001,
+    "base_generation_allowance_seconds": 540.0,
+    "external_service_overhead_seconds": null,
+    "external_service_credit_revision": null
+   },
+   "attempts": 1
+  },
+  "par_430": {
+   "task_id": "par_430",
+   "rewards": {
+    "reward": 1.0,
+    "passed_fraction": 1.0
+   },
+   "verifier_result": {
+    "rewards": {
+     "reward": 1.0,
+     "passed_fraction": 1.0
+    },
+    "details": {
+     "status": "success",
+     "scores": {
+      "reward": {
+       "value": 1.0
+      },
+      "passed_fraction": {
+       "value": 1.0
+      },
+      "instructions": {
+       "value": null
+      }
+     },
+     "metadata": {
+      "passed": 6.0,
+      "total": 6.0,
+      "grader_status": "PASS",
+      "error": ""
+     }
+    }
+   },
+   "metadata": {
+    "reward_source": "/logs/verifier/reward.json",
+    "verifier_exit_code": 0,
+    "verifier_output": "{\"reward\": 1.0, \"status\": \"PASS\", \"passed\": 6, \"total\": 6}\n",
+    "verifier_environment_mode": "separate"
+   },
+   "agent_caused_exit_reason": null,
+   "task_breakdown": {
+    "evaluation_run_duration": 11.984872533000043,
+    "accounting_id": null,
+    "cumulative_time_credit_cap_seconds": null,
+    "external_service_credit_applied_seconds": null,
+    "generation_elapsed_seconds": 501.78211632600005,
+    "sandbox_build_duration": 0.42031891300007374,
+    "agent_run_duration": 501.782113501,
+    "sandbox_run_duration": 530.3524102020001,
+    "base_generation_allowance_seconds": 540.0,
+    "external_service_overhead_seconds": null,
+    "external_service_credit_revision": null
+   },
+   "attempts": 1
+  },
+  "par_112": {
+   "task_id": "par_112",
+   "rewards": {
+    "reward": 0.0,
+    "passed_fraction": 0.0
+   },
+   "verifier_result": {
+    "rewards": {
+     "reward": 0.0,
+     "passed_fraction": 0.0
+    },
+    "details": {
+     "status": "success",
+     "scores": {
+      "reward": {
+       "value": 0.0
+      },
+      "passed_fraction": {
+       "value": 0.0
+      },
+      "instructions": {
+       "value": null
+      }
+     },
+     "metadata": {
+      "passed": 0.0,
+      "total": 6.0,
+      "grader_status": "WRONG_ANSWER",
+      "error": ""
+     }
+    }
+   },
+   "metadata": {
+    "reward_source": "/logs/verifier/reward.json",
+    "verifier_exit_code": 0,
+    "verifier_output": "{\"reward\": 0.0, \"status\": \"WRONG_ANSWER\", \"passed\": 0, \"total\": 6, \"got\": [\"-20\", \"-70\", \"-1260\", \"158\", \"-9002\", \"1715\"], \"expected\": [-267, -82, -1263, 157, -9003, 1712], \"matches_misreading\": {\"dir_flip\": 0, \"write0\": 0, \"while_nz\": 0, \"else_swap\": 0, \"par_weave\": 0, \"par_else\": 0, \"coro\": 0, \"op5\": 3, \"split\": 0, \"slices\": 0}}\n",
+    "verifier_environment_mode": "separate"
+   },
+   "agent_caused_exit_reason": null,
+   "task_breakdown": {
+    "evaluation_run_duration": 7.57529029300008,
+    "accounting_id": null,
+    "cumulative_time_credit_cap_seconds": null,
+    "external_service_credit_applied_seconds": null,
+    "generation_elapsed_seconds": 505.75253242099996,
+    "sandbox_build_duration": 0.16679244199997356,
+    "agent_run_duration": 505.75252960699993,
+    "sandbox_run_duration": 527.5958939390001,
+    "base_generation_allowance_seconds": 540.0,
+    "external_service_overhead_seconds": null,
+    "external_service_credit_revision": null
+   },
+   "attempts": 1
+  },
+  "par_375": {
+   "task_id": "par_375",
+   "rewards": {
+    "reward": 0.0,
+    "passed_fraction": 0.0
+   },
+   "verifier_result": {
+    "rewards": {
+     "reward": 0.0,
+     "passed_fraction": 0.0
+    },
+    "details": {
+     "status": "success",
+     "scores": {
+      "reward": {
+       "value": 0.0
+      },
+      "passed_fraction": {
+       "value": 0.0
+      },
+      "instructions": {
+       "value": null
+      }
+     },
+     "metadata": {
+      "passed": 0.0,
+      "total": 6.0,
+      "grader_status": "WRONG_ANSWER",
+      "error": ""
+     }
+    }
+   },
+   "metadata": {
+    "reward_source": "/logs/verifier/reward.json",
+    "verifier_exit_code": 0,
+    "verifier_output": "{\"reward\": 0.0, \"status\": \"WRONG_ANSWER\", \"passed\": 0, \"total\": 6, \"got\": [\"0\", \"0\", \"0\", \"0\", \"0\", \"0\"], \"expected\": [-309, 869, 1005, 519, 869, -519], \"matches_misreading\": {\"dir_flip\": 0, \"write0\": 0, \"while_nz\": 0, \"else_swap\": 0, \"par_weave\": 0, \"par_else\": 0, \"coro\": 0, \"op5\": 0, \"split\": 0, \"slices\": 0}}\n",
+    "verifier_environment_mode": "separate"
+   },
+   "agent_caused_exit_reason": null,
+   "task_breakdown": {
+    "evaluation_run_duration": 9.401299882999979,
+    "accounting_id": null,
+    "cumulative_time_credit_cap_seconds": null,
+    "external_service_credit_applied_seconds": null,
+    "generation_elapsed_seconds": 184.45512826799995,
+    "sandbox_build_duration": 0.2213621079999939,
+    "agent_run_duration": 184.45512548599993,
+    "sandbox_run_duration": 212.46694867099995,
+    "base_generation_allowance_seconds": 540.0,
+    "external_service_overhead_seconds": null,
+    "external_service_credit_revision": null
+   },
+   "attempts": 1
+  },
+  "med_5": {
+   "task_id": "med_5",
+   "rewards": {
+    "reward": 1.0,
+    "passed_fraction": 1.0,
+    "instructions": 5966.0
+   },
+   "verifier_result": {
+    "rewards": {
+     "reward": 1.0,
+     "passed_fraction": 1.0,
+     "instructions": 5966.0
+    },
+    "details": {
+     "status": "success",
+     "scores": {
+      "reward": {
+       "value": 1.0
+      },
+      "passed_fraction": {
+       "value": 1.0
+      },
+      "instructions": {
+       "value": 5966.0
+      }
+     },
+     "metadata": {
+      "passed": 24.0,
+      "total": 24.0,
+      "grader_status": "PASS",
+      "error": ""
+     }
+    }
+   },
+   "metadata": {
+    "reward_source": "/logs/verifier/reward.json",
+    "verifier_exit_code": 0,
+    "verifier_output": "{\"reward\": 1.0, \"status\": \"PASS\", \"passed\": 24, \"total\": 24, \"error\": \"\", \"outputs\": [\"9974\", \"957\", \"916\", \"2262\", \"917\", \"987\", \"9502\", \"1932\", \"4184\", \"5360\", \"25470\", \"2204\", \"10208\", \"934\", \"3045\", \"4904\", \"2200\", \"-2889\", \"1852\", \"3141\", \"15882\", \"2134\", \"928\", \"3438\"], \"instructions\": 5966}\n",
+    "verifier_environment_mode": "separate"
+   },
+   "agent_caused_exit_reason": null,
+   "task_breakdown": {
+    "evaluation_run_duration": 8.020923360999973,
+    "accounting_id": null,
+    "cumulative_time_credit_cap_seconds": null,
+    "external_service_credit_applied_seconds": null,
+    "generation_elapsed_seconds": 85.81866464500001,
+    "sandbox_build_duration": 0.17071166000005178,
+    "agent_run_duration": 85.818662088,
+    "sandbox_run_duration": 104.28608071299993,
+    "base_generation_allowance_seconds": 540.0,
+    "external_service_overhead_seconds": null,
+    "external_service_credit_revision": null
+   },
+   "attempts": 1
+  },
+  "hard_5": {
+   "task_id": "hard_5",
+   "rewards": {
+    "reward": 1.0,
+    "passed_fraction": 1.0,
+    "instructions": 53505.0
+   },
+   "verifier_result": {
+    "rewards": {
+     "reward": 1.0,
+     "passed_fraction": 1.0,
+     "instructions": 53505.0
+    },
+    "details": {
+     "status": "success",
+     "scores": {
+      "reward": {
+       "value": 1.0
+      },
+      "passed_fraction": {
+       "value": 1.0
+      },
+      "instructions": {
+       "value": 53505.0
+      }
+     },
+     "metadata": {
+      "passed": 24.0,
+      "total": 24.0,
+      "grader_status": "PASS",
+      "error": ""
+     }
+    }
+   },
+   "metadata": {
+    "reward_source": "/logs/verifier/reward.json",
+    "verifier_exit_code": 0,
+    "verifier_output": "{\"reward\": 1.0, \"status\": \"PASS\", \"passed\": 24, \"total\": 24, \"error\": \"\", \"outputs\": [\"1429847674576\", \"-4056\", \"0\", \"155628033364\", \"-27975147492\", \"21180\", \"220032414904\", \"-32268\", \"2960\", \"-1964\", \"-1926\", \"195144712119\", \"661296133863\", \"-4895\", \"-2937\", \"613289537010\", \"171566683580\", \"584065182435\", \"76853462472\", \"-91473366006\", \"1056088026576\", \"-17423\", \"242\", \"434805734688\"], \"instructions\": 53505}\n",
+    "verifier_environment_mode": "separate"
+   },
+   "agent_caused_exit_reason": null,
+   "task_breakdown": {
+    "evaluation_run_duration": 9.827621001000011,
+    "accounting_id": null,
+    "cumulative_time_credit_cap_seconds": null,
+    "external_service_credit_applied_seconds": null,
+    "generation_elapsed_seconds": 178.01478556,
+    "sandbox_build_duration": 0.20540914299999713,
+    "agent_run_duration": 178.014782937,
+    "sandbox_run_duration": 201.548143236,
+    "base_generation_allowance_seconds": 540.0,
+    "external_service_overhead_seconds": null,
+    "external_service_credit_revision": null
+   },
+   "attempts": 1
+  },
+  "hard_8": {
+   "task_id": "hard_8",
+   "rewards": {
+    "reward": 1.0,
+    "passed_fraction": 1.0,
+    "instructions": 103636.0
+   },
+   "verifier_result": {
+    "rewards": {
+     "reward": 1.0,
+     "passed_fraction": 1.0,
+     "instructions": 103636.0
+    },
+    "details": {
+     "status": "success",
+     "scores": {
+      "reward": {
+       "value": 1.0
+      },
+      "passed_fraction": {
+       "value": 1.0
+      },
+      "instructions": {
+       "value": 103636.0
+      }
+     },
+     "metadata": {
+      "passed": 24.0,
+      "total": 24.0,
+      "grader_status": "PASS",
+      "error": ""
+     }
+    }
+   },
+   "metadata": {
+    "reward_source": "/logs/verifier/reward.json",
+    "verifier_exit_code": 0,
+    "verifier_output": "{\"reward\": 1.0, \"status\": \"PASS\", \"passed\": 24, \"total\": 24, \"error\": \"\", \"outputs\": [\"24158\", \"4186\", \"-10596372534\", \"5469232703296\", \"-1828842774\", \"-578707656854\", \"-48305638658\", \"3840\", \"-91400\", \"-4020\", \"-28879576631\", \"126240230746\", \"7945802699750\", \"-36564171266\", \"1312696\", \"13830192382\", \"150805921090\", \"945093981084\", \"-443398159075\", \"2245314542006\", \"286088200\", \"6193\", \"3730354009076\", \"7860\"], \"instructions\": 103636}\n",
+    "verifier_environment_mode": "separate"
+   },
+   "agent_caused_exit_reason": null,
+   "task_breakdown": {
+    "evaluation_run_duration": 14.520981791000054,
+    "accounting_id": null,
+    "cumulative_time_credit_cap_seconds": null,
+    "external_service_credit_applied_seconds": null,
+    "generation_elapsed_seconds": 126.99120659300002,
+    "sandbox_build_duration": 0.23823265700002594,
+    "agent_run_duration": 126.99120354299998,
+    "sandbox_run_duration": 160.591167462,
+    "base_generation_allowance_seconds": 540.0,
+    "external_service_overhead_seconds": null,
+    "external_service_credit_revision": null
+   },
+   "attempts": 1
+  },
+  "hard_9": {
+   "task_id": "hard_9",
+   "rewards": {
+    "reward": 1.0,
+    "passed_fraction": 1.0,
+    "instructions": 12574.0
+   },
+   "verifier_result": {
+    "rewards": {
+     "reward": 1.0,
+     "passed_fraction": 1.0,
+     "instructions": 12574.0
+    },
+    "details": {
+     "status": "success",
+     "scores": {
+      "reward": {
+       "value": 1.0
+      },
+      "passed_fraction": {
+       "value": 1.0
+      },
+      "instructions": {
+       "value": 12574.0
+      }
+     },
+     "metadata": {
+      "passed": 24.0,
+      "total": 24.0,
+      "grader_status": "PASS",
+      "error": ""
+     }
+    }
+   },
+   "metadata": {
+    "reward_source": "/logs/verifier/reward.json",
+    "verifier_exit_code": 0,
+    "verifier_output": "{\"reward\": 1.0, \"status\": \"PASS\", \"passed\": 24, \"total\": 24, \"error\": \"\", \"outputs\": [\"-1280\", \"-9860\", \"-207\", \"6294956402\", \"11763872873\", \"102715471785\", \"-21\", \"-1761\", \"-54441386457\", \"-398\", \"-28180\", \"-47983966579\", \"-340\", \"-47791043580\", \"-56303862394\", \"167177337965\", \"46414923348\", \"-58504524141\", \"-41162\", \"-59049\", \"64348353\", \"-204\", \"-4993\", \"-3077\"], \"instructions\": 12574}\n",
+    "verifier_environment_mode": "separate"
+   },
+   "agent_caused_exit_reason": null,
+   "task_breakdown": {
+    "evaluation_run_duration": 11.762583072999973,
+    "accounting_id": null,
+    "cumulative_time_credit_cap_seconds": null,
+    "external_service_credit_applied_seconds": null,
+    "generation_elapsed_seconds": 122.68610441299995,
+    "sandbox_build_duration": 0.16857406700000865,
+    "agent_run_duration": 122.68610201799993,
+    "sandbox_run_duration": 147.12219360299991,
+    "base_generation_allowance_seconds": 540.0,
+    "external_service_overhead_seconds": null,
+    "external_service_credit_revision": null
+   },
+   "attempts": 1
+  },
+  "med_4": {
+   "task_id": "med_4",
+   "rewards": {
+    "reward": 1.0,
+    "passed_fraction": 1.0,
+    "instructions": 8461.0
+   },
+   "verifier_result": {
+    "rewards": {
+     "reward": 1.0,
+     "passed_fraction": 1.0,
+     "instructions": 8461.0
+    },
+    "details": {
+     "status": "success",
+     "scores": {
+      "reward": {
+       "value": 1.0
+      },
+      "passed_fraction": {
+       "value": 1.0
+      },
+      "instructions": {
+       "value": 8461.0
+      }
+     },
+     "metadata": {
+      "passed": 24.0,
+      "total": 24.0,
+      "grader_status": "PASS",
+      "error": ""
+     }
+    }
+   },
+   "metadata": {
+    "reward_source": "/logs/verifier/reward.json",
+    "verifier_exit_code": 0,
+    "verifier_output": "{\"reward\": 1.0, \"status\": \"PASS\", \"passed\": 24, \"total\": 24, \"error\": \"\", \"outputs\": [\"1421374133409\", \"-26684\", \"159323749710\", \"-282\", \"11814\", \"2610\", \"-440\", \"-133638985668\", \"-348\", \"-5145\", \"-55236\", \"819060923892\", \"84\", \"-138\", \"-334\", \"315\", \"-411\", \"-484\", \"-149524082691\", \"-441\", \"1221008942168\", \"-194538109773\", \"-76888\", \"-297\"], \"instructions\": 8461}\n",
+    "verifier_environment_mode": "separate"
+   },
+   "agent_caused_exit_reason": null,
+   "task_breakdown": {
+    "evaluation_run_duration": 8.44143058599991,
+    "accounting_id": null,
+    "cumulative_time_credit_cap_seconds": null,
+    "external_service_credit_applied_seconds": null,
+    "generation_elapsed_seconds": 60.59516009899994,
+    "sandbox_build_duration": 0.1703765500000145,
+    "agent_run_duration": 60.59515821999992,
+    "sandbox_run_duration": 80.44487099100002,
+    "base_generation_allowance_seconds": 540.0,
+    "external_service_overhead_seconds": null,
+    "external_service_credit_revision": null
+   },
+   "attempts": 1
+  },
+  "med_3": {
+   "task_id": "med_3",
+   "rewards": {
+    "reward": 0.0,
+    "passed_fraction": 0.0
+   },
+   "verifier_result": {
+    "rewards": {
+     "reward": 0.0,
+     "passed_fraction": 0.0
+    },
+    "details": {
+     "status": "success",
+     "scores": {
+      "reward": {
+       "value": 0.0
+      },
+      "passed_fraction": {
+       "value": 0.0
+      },
+      "instructions": {
+       "value": null
+      }
+     },
+     "metadata": {
+      "passed": 0.0,
+      "total": 24.0,
+      "grader_status": "ASSEMBLE_ERROR",
+      "error": "solution.s: Assembler messages:\nsolution.s:8: Error: unrecognized opcode `sle t2,a7,a6'\nsolution.s:11: Error: unrecognized opcode `sge t4,a7,t3'\nsolution.s:32: Error: unrecognized opcode `sle t2,a7,a6'\nsolution.s:35: Error: unrecognized opcode `sge t4,a7,t3'"
+     }
+    }
+   },
+   "metadata": {
+    "reward_source": "/logs/verifier/reward.json",
+    "verifier_exit_code": 0,
+    "verifier_output": "{\"reward\": 0.0, \"status\": \"ASSEMBLE_ERROR\", \"passed\": 0, \"total\": 24, \"error\": \"solution.s: Assembler messages:\\nsolution.s:8: Error: unrecognized opcode `sle t2,a7,a6'\\nsolution.s:11: Error: unrecognized opcode `sge t4,a7,t3'\\nsolution.s:32: Error: unrecognized opcode `sle t2,a7,a6'\\nsolution.s:35: Error: unrecognized opcode `sge t4,a7,t3'\", \"outputs\": null}\n",
+    "verifier_environment_mode": "separate"
+   },
+   "agent_caused_exit_reason": null,
+   "task_breakdown": {
+    "evaluation_run_duration": 13.904073589000063,
+    "accounting_id": null,
+    "cumulative_time_credit_cap_seconds": null,
+    "external_service_credit_applied_seconds": null,
+    "generation_elapsed_seconds": 49.344161616000065,
+    "sandbox_build_duration": 0.1622021229999291,
+    "agent_run_duration": 49.34415943600004,
+    "sandbox_run_duration": 73.768729345,
+    "base_generation_allowance_seconds": 540.0,
+    "external_service_overhead_seconds": null,
+    "external_service_credit_revision": null
+   },
+   "attempts": 1
+  },
+  "med_2": {
+   "task_id": "med_2",
+   "rewards": {
+    "reward": 1.0,
+    "passed_fraction": 1.0,
+    "instructions": 5177.0
+   },
+   "verifier_result": {
+    "rewards": {
+     "reward": 1.0,
+     "passed_fraction": 1.0,
+     "instructions": 5177.0
+    },
+    "details": {
+     "status": "success",
+     "scores": {
+      "reward": {
+       "value": 1.0
+      },
+      "passed_fraction": {
+       "value": 1.0
+      },
+      "instructions": {
+       "value": 5177.0
+      }
+     },
+     "metadata": {
+      "passed": 24.0,
+      "total": 24.0,
+      "grader_status": "PASS",
+      "error": ""
+     }
+    }
+   },
+   "metadata": {
+    "reward_source": "/logs/verifier/reward.json",
+    "verifier_exit_code": 0,
+    "verifier_output": "{\"reward\": 1.0, \"status\": \"PASS\", \"passed\": 24, \"total\": 24, \"error\": \"\", \"outputs\": [\"-12584484\", \"4349472618\", \"5088648732\", \"-54057374041467\", \"4767686243\", \"2799331776\", \"-7684085806\", \"-413406\", \"18740197392\", \"32279628\", \"-104006326650252\", \"2066754\", \"-8488152406924036\", \"3820541879\", \"-204838\", \"206992\", \"523430977777440\", \"738054\", \"-3989378509238838728\", \"-3073949102\", \"3023357610\", \"-55106913924465\", \"-6756\", \"64344696129093\"], \"instructions\": 5177}\n",
+    "verifier_environment_mode": "separate"
+   },
+   "agent_caused_exit_reason": null,
+   "task_breakdown": {
+    "evaluation_run_duration": 13.05942264099997,
+    "accounting_id": null,
+    "cumulative_time_credit_cap_seconds": null,
+    "external_service_credit_applied_seconds": null,
+    "generation_elapsed_seconds": 57.53837656400003,
+    "sandbox_build_duration": 0.1673110890000089,
+    "agent_run_duration": 57.53837371700001,
+    "sandbox_run_duration": 80.06932141000004,
+    "base_generation_allowance_seconds": 540.0,
+    "external_service_overhead_seconds": null,
+    "external_service_credit_revision": null
+   },
+   "attempts": 1
+  },
+  "hard_4": {
+   "task_id": "hard_4",
+   "rewards": {
+    "reward": 1.0,
+    "passed_fraction": 1.0,
+    "instructions": 66643.0
+   },
+   "verifier_result": {
+    "rewards": {
+     "reward": 1.0,
+     "passed_fraction": 1.0,
+     "instructions": 66643.0
+    },
+    "details": {
+     "status": "success",
+     "scores": {
+      "reward": {
+       "value": 1.0
+      },
+      "passed_fraction": {
+       "value": 1.0
+      },
+      "instructions": {
+       "value": 66643.0
+      }
+     },
+     "metadata": {
+      "passed": 24.0,
+      "total": 24.0,
+      "grader_status": "PASS",
+      "error": ""
+     }
+    }
+   },
+   "metadata": {
+    "reward_source": "/logs/verifier/reward.json",
+    "verifier_exit_code": 0,
+    "verifier_output": "{\"reward\": 1.0, \"status\": \"PASS\", \"passed\": 24, \"total\": 24, \"error\": \"\", \"outputs\": [\"374\", \"62\", \"-389\", \"-56587699107\", \"-7654580367\", \"329\", \"65109369082\", \"-13\", \"-4579901464\", \"24990384463\", \"20\", \"51866022965\", \"-35675819742\", \"35451054304\", \"22693949738\", \"26423970583\", \"-6285552366\", \"499\", \"8277984105\", \"6001655185\", \"-23995576141\", \"48322118105\", \"3256203119\", \"-51713763005\"], \"instructions\": 66643}\n",
+    "verifier_environment_mode": "separate"
+   },
+   "agent_caused_exit_reason": null,
+   "task_breakdown": {
+    "evaluation_run_duration": 8.577551440999969,
+    "accounting_id": null,
+    "cumulative_time_credit_cap_seconds": null,
+    "external_service_credit_applied_seconds": null,
+    "generation_elapsed_seconds": 100.49075412000002,
+    "sandbox_build_duration": 0.17197316499999715,
+    "agent_run_duration": 100.49075205100002,
+    "sandbox_run_duration": 123.15142422999998,
+    "base_generation_allowance_seconds": 540.0,
+    "external_service_overhead_seconds": null,
+    "external_service_credit_revision": null
+   },
+   "attempts": 1
+  },
+  "med_1": {
+   "task_id": "med_1",
+   "rewards": {
+    "reward": 1.0,
+    "passed_fraction": 1.0,
+    "instructions": 4502.0
+   },
+   "verifier_result": {
+    "rewards": {
+     "reward": 1.0,
+     "passed_fraction": 1.0,
+     "instructions": 4502.0
+    },
+    "details": {
+     "status": "success",
+     "scores": {
+      "reward": {
+       "value": 1.0
+      },
+      "passed_fraction": {
+       "value": 1.0
+      },
+      "instructions": {
+       "value": 4502.0
+      }
+     },
+     "metadata": {
+      "passed": 24.0,
+      "total": 24.0,
+      "grader_status": "PASS",
+      "error": ""
+     }
+    }
+   },
+   "metadata": {
+    "reward_source": "/logs/verifier/reward.json",
+    "verifier_exit_code": 0,
+    "verifier_output": "{\"reward\": 1.0, \"status\": \"PASS\", \"passed\": 24, \"total\": 24, \"error\": \"\", \"outputs\": [\"539\", \"960\", \"974\", \"956\", \"234\", \"602\", \"967\", \"923\", \"447\", \"303\", \"764\", \"233\", \"915\", \"623\", \"440\", \"445\", \"803\", \"961\", \"801\", \"62\", \"667\", \"697\", \"774\", \"517\"], \"instructions\": 4502}\n",
+    "verifier_environment_mode": "separate"
+   },
+   "agent_caused_exit_reason": null,
+   "task_breakdown": {
+    "evaluation_run_duration": 9.206368567000027,
+    "accounting_id": null,
+    "cumulative_time_credit_cap_seconds": null,
+    "external_service_credit_applied_seconds": null,
+    "generation_elapsed_seconds": 46.87793290600007,
+    "sandbox_build_duration": 0.16443413399997553,
+    "agent_run_duration": 46.877930295000056,
+    "sandbox_run_duration": 65.84167021500002,
+    "base_generation_allowance_seconds": 540.0,
+    "external_service_overhead_seconds": null,
+    "external_service_credit_revision": null
+   },
+   "attempts": 1
+  },
+  "hard_7": {
+   "task_id": "hard_7",
+   "rewards": {
+    "reward": 1.0,
+    "passed_fraction": 1.0,
+    "instructions": 17690.0
+   },
+   "verifier_result": {
+    "rewards": {
+     "reward": 1.0,
+     "passed_fraction": 1.0,
+     "instructions": 17690.0
+    },
+    "details": {
+     "status": "success",
+     "scores": {
+      "reward": {
+       "value": 1.0
+      },
+      "passed_fraction": {
+       "value": 1.0
+      },
+      "instructions": {
+       "value": 17690.0
+      }
+     },
+     "metadata": {
+      "passed": 24.0,
+      "total": 24.0,
+      "grader_status": "PASS",
+      "error": ""
+     }
+    }
+   },
+   "metadata": {
+    "reward_source": "/logs/verifier/reward.json",
+    "verifier_exit_code": 0,
+    "verifier_output": "{\"reward\": 1.0, \"status\": \"PASS\", \"passed\": 24, \"total\": 24, \"error\": \"\", \"outputs\": [\"24\", \"9\", \"260443866\", \"-6170826648\", \"-2643796502\", \"-2721531166\", \"4\", \"-204887809\", \"7\", \"66\", \"60\", \"-6\", \"84\", \"376\", \"25\", \"42\", \"45\", \"-147900585\", \"30\", \"-119707952\", \"3\", \"-259372805\", \"36\", \"18\"], \"instructions\": 17690}\n",
+    "verifier_environment_mode": "separate"
+   },
+   "agent_caused_exit_reason": null,
+   "task_breakdown": {
+    "evaluation_run_duration": 15.108600371999955,
+    "accounting_id": null,
+    "cumulative_time_credit_cap_seconds": null,
+    "external_service_credit_applied_seconds": null,
+    "generation_elapsed_seconds": 58.62977813700002,
+    "sandbox_build_duration": 0.26137151800003267,
+    "agent_run_duration": 58.629775824000035,
+    "sandbox_run_duration": 90.77182139099995,
+    "base_generation_allowance_seconds": 540.0,
+    "external_service_overhead_seconds": null,
+    "external_service_credit_revision": null
+   },
+   "attempts": 1
+  },
+  "hard_6": {
+   "task_id": "hard_6",
+   "rewards": {
+    "reward": 1.0,
+    "passed_fraction": 1.0,
+    "instructions": 37492.0
+   },
+   "verifier_result": {
+    "rewards": {
+     "reward": 1.0,
+     "passed_fraction": 1.0,
+     "instructions": 37492.0
+    },
+    "details": {
+     "status": "success",
+     "scores": {
+      "reward": {
+       "value": 1.0
+      },
+      "passed_fraction": {
+       "value": 1.0
+      },
+      "instructions": {
+       "value": 37492.0
+      }
+     },
+     "metadata": {
+      "passed": 24.0,
+      "total": 24.0,
+      "grader_status": "PASS",
+      "error": ""
+     }
+    }
+   },
+   "metadata": {
+    "reward_source": "/logs/verifier/reward.json",
+    "verifier_exit_code": 0,
+    "verifier_output": "{\"reward\": 1.0, \"status\": \"PASS\", \"passed\": 24, \"total\": 24, \"error\": \"\", \"outputs\": [\"-23744\", \"-9482\", \"37476\", \"-492756491249\", \"970561440018\", \"549793226147\", \"-1392557224695\", \"1126054388100\", \"-48202\", \"570492426966\", \"628655936220\", \"558261120522\", \"1374754027626\", \"265096453776\", \"-44747924858\", \"359887048038\", \"451410941925\", \"602\", \"233838310432\", \"450636023045\", \"26\", \"-248325385850\", \"220\", \"-1173\"], \"instructions\": 37492}\n",
+    "verifier_environment_mode": "separate"
+   },
+   "agent_caused_exit_reason": null,
+   "task_breakdown": {
+    "evaluation_run_duration": 12.367888968999978,
+    "accounting_id": null,
+    "cumulative_time_credit_cap_seconds": null,
+    "external_service_credit_applied_seconds": null,
+    "generation_elapsed_seconds": 67.63749101399998,
+    "sandbox_build_duration": 0.19232906199999888,
+    "agent_run_duration": 67.63748759599997,
+    "sandbox_run_duration": 91.070908933,
+    "base_generation_allowance_seconds": 540.0,
+    "external_service_overhead_seconds": null,
+    "external_service_credit_revision": null
+   },
+   "attempts": 1
+  },
+  "hard_3": {
+   "task_id": "hard_3",
+   "rewards": {
+    "reward": 1.0,
+    "passed_fraction": 1.0,
+    "instructions": 5397.0
+   },
+   "verifier_result": {
+    "rewards": {
+     "reward": 1.0,
+     "passed_fraction": 1.0,
+     "instructions": 5397.0
+    },
+    "details": {
+     "status": "success",
+     "scores": {
+      "reward": {
+       "value": 1.0
+      },
+      "passed_fraction": {
+       "value": 1.0
+      },
+      "instructions": {
+       "value": 5397.0
+      }
+     },
+     "metadata": {
+      "passed": 24.0,
+      "total": 24.0,
+      "grader_status": "PASS",
+      "error": ""
+     }
+    }
+   },
+   "metadata": {
+    "reward_source": "/logs/verifier/reward.json",
+    "verifier_exit_code": 0,
+    "verifier_output": "{\"reward\": 1.0, \"status\": \"PASS\", \"passed\": 24, \"total\": 24, \"error\": \"\", \"outputs\": [\"1500\", \"1188361878\", \"-1851943546\", \"973\", \"-6037919719\", \"9009\", \"-908\", \"-984\", \"228\", \"-974\", \"-959\", \"-2002\", \"-12898537075\", \"-2613\", \"-2412\", \"956\", \"908\", \"998\", \"900\", \"-870\", \"1448\", \"-348\", \"-2712\", \"1374082030\"], \"instructions\": 5397}\n",
+    "verifier_environment_mode": "separate"
+   },
+   "agent_caused_exit_reason": null,
+   "task_breakdown": {
+    "evaluation_run_duration": 10.457769321,
+    "accounting_id": null,
+    "cumulative_time_credit_cap_seconds": null,
+    "external_service_credit_applied_seconds": null,
+    "generation_elapsed_seconds": 67.77225409200003,
+    "sandbox_build_duration": 0.23264831000000186,
+    "agent_run_duration": 67.77225139800004,
+    "sandbox_run_duration": 90.13995061500003,
+    "base_generation_allowance_seconds": 540.0,
+    "external_service_overhead_seconds": null,
+    "external_service_credit_revision": null
+   },
+   "attempts": 1
+  },
+  "hard_15": {
+   "task_id": "hard_15",
+   "rewards": {
+    "reward": 1.0,
+    "passed_fraction": 1.0,
+    "instructions": 4505.0
+   },
+   "verifier_result": {
+    "rewards": {
+     "reward": 1.0,
+     "passed_fraction": 1.0,
+     "instructions": 4505.0
+    },
+    "details": {
+     "status": "success",
+     "scores": {
+      "reward": {
+       "value": 1.0
+      },
+      "passed_fraction": {
+       "value": 1.0
+      },
+      "instructions": {
+       "value": 4505.0
+      }
+     },
+     "metadata": {
+      "passed": 24.0,
+      "total": 24.0,
+      "grader_status": "PASS",
+      "error": ""
+     }
+    }
+   },
+   "metadata": {
+    "reward_source": "/logs/verifier/reward.json",
+    "verifier_exit_code": 0,
+    "verifier_output": "{\"reward\": 1.0, \"status\": \"PASS\", \"passed\": 24, \"total\": 24, \"error\": \"\", \"outputs\": [\"9007199254428658\", \"-3430392978\", \"8942736210442835\", \"9007199201106294\", \"-27300912\", \"33318793174\", \"1099510485307\", \"8960165615782603\", \"2042737482829\", \"-3434491148\", \"-2781194936\", \"-7841419154727178\", \"18235126481\", \"18235077065\", \"-5493192134\", \"26807619438\", \"1099510745419\", \"-3065279291\", \"-522782892674093\", \"549755833129\", \"-3232666797\", \"31414717260\", \"-4804033457\", \"-2496542692\"], \"instructions\": 4505}\n",
+    "verifier_environment_mode": "separate"
+   },
+   "agent_caused_exit_reason": null,
+   "task_breakdown": {
+    "evaluation_run_duration": 12.37177610599997,
+    "accounting_id": null,
+    "cumulative_time_credit_cap_seconds": null,
+    "external_service_credit_applied_seconds": null,
+    "generation_elapsed_seconds": 140.611301041,
+    "sandbox_build_duration": 0.21262804000002689,
+    "agent_run_duration": 140.61129798399998,
+    "sandbox_run_duration": 166.15098956399999,
+    "base_generation_allowance_seconds": 540.0,
+    "external_service_overhead_seconds": null,
+    "external_service_credit_revision": null
+   },
+   "attempts": 1
+  },
+  "hard_14": {
+   "task_id": "hard_14",
+   "rewards": {
+    "reward": 1.0,
+    "passed_fraction": 1.0,
+    "instructions": 2871.0
+   },
+   "verifier_result": {
+    "rewards": {
+     "reward": 1.0,
+     "passed_fraction": 1.0,
+     "instructions": 2871.0
+    },
+    "details": {
+     "status": "success",
+     "scores": {
+      "reward": {
+       "value": 1.0
+      },
+      "passed_fraction": {
+       "value": 1.0
+      },
+      "instructions": {
+       "value": 2871.0
+      }
+     },
+     "metadata": {
+      "passed": 24.0,
+      "total": 24.0,
+      "grader_status": "PASS",
+      "error": ""
+     }
+    }
+   },
+   "metadata": {
+    "reward_source": "/logs/verifier/reward.json",
+    "verifier_exit_code": 0,
+    "verifier_output": "{\"reward\": 1.0, \"status\": \"PASS\", \"passed\": 24, \"total\": 24, \"error\": \"\", \"outputs\": [\"-20\", \"1630\", \"-28\", \"1592\", \"-464\", \"1826\", \"-464\", \"1630\", \"0\", \"-1024\", \"-44\", \"-40\", \"20\", \"1770\", \"-60\", \"-920\", \"-420\", \"1085\", \"1015\", \"-244\", \"64\", \"1694\", \"1770\", \"-232\"], \"instructions\": 2871}\n",
+    "verifier_environment_mode": "separate"
+   },
+   "agent_caused_exit_reason": null,
+   "task_breakdown": {
+    "evaluation_run_duration": 12.408679826000025,
+    "accounting_id": null,
+    "cumulative_time_credit_cap_seconds": null,
+    "external_service_credit_applied_seconds": null,
+    "generation_elapsed_seconds": 135.31689089499997,
+    "sandbox_build_duration": 0.23170167799997898,
+    "agent_run_duration": 135.31688778699998,
+    "sandbox_run_duration": 160.663863537,
+    "base_generation_allowance_seconds": 540.0,
+    "external_service_overhead_seconds": null,
+    "external_service_credit_revision": null
+   },
+   "attempts": 1
+  },
+  "hard_2": {
+   "task_id": "hard_2",
+   "rewards": {
+    "reward": 1.0,
+    "passed_fraction": 1.0,
+    "instructions": 15001.0
+   },
+   "verifier_result": {
+    "rewards": {
+     "reward": 1.0,
+     "passed_fraction": 1.0,
+     "instructions": 15001.0
+    },
+    "details": {
+     "status": "success",
+     "scores": {
+      "reward": {
+       "value": 1.0
+      },
+      "passed_fraction": {
+       "value": 1.0
+      },
+      "instructions": {
+       "value": 15001.0
+      }
+     },
+     "metadata": {
+      "passed": 24.0,
+      "total": 24.0,
+      "grader_status": "PASS",
+      "error": ""
+     }
+    }
+   },
+   "metadata": {
+    "reward_source": "/logs/verifier/reward.json",
+    "verifier_exit_code": 0,
+    "verifier_output": "{\"reward\": 1.0, \"status\": \"PASS\", \"passed\": 24, \"total\": 24, \"error\": \"\", \"outputs\": [\"0\", \"-3\", \"-1\", \"28\", \"10529989788\", \"-7\", \"-3146114818\", \"-10405283875\", \"-126\", \"-496\", \"-2951851278\", \"12367900177\", \"3584073912\", \"-583\", \"-4\", \"591\", \"11082254997\", \"-520\", \"-22\", \"-12818295486\", \"-230\", \"9111893257\", \"-2\", \"869934894\"], \"instructions\": 15001}\n",
+    "verifier_environment_mode": "separate"
+   },
+   "agent_caused_exit_reason": null,
+   "task_breakdown": {
+    "evaluation_run_duration": 12.177732885000012,
+    "accounting_id": null,
+    "cumulative_time_credit_cap_seconds": null,
+    "external_service_credit_applied_seconds": null,
+    "generation_elapsed_seconds": 124.95867851000003,
+    "sandbox_build_duration": 0.1881537809999827,
+    "agent_run_duration": 124.95867592299999,
+    "sandbox_run_duration": 147.85052615,
+    "base_generation_allowance_seconds": 540.0,
+    "external_service_overhead_seconds": null,
+    "external_service_credit_revision": null
+   },
+   "attempts": 1
+  },
+  "hard_10": {
+   "task_id": "hard_10",
+   "rewards": {
+    "reward": 0.125,
+    "passed_fraction": 0.125
+   },
+   "verifier_result": {
+    "rewards": {
+     "reward": 0.125,
+     "passed_fraction": 0.125
+    },
+    "details": {
+     "status": "success",
+     "scores": {
+      "reward": {
+       "value": 0.125
+      },
+      "passed_fraction": {
+       "value": 0.125
+      },
+      "instructions": {
+       "value": null
+      }
+     },
+     "metadata": {
+      "passed": 3.0,
+      "total": 24.0,
+      "grader_status": "WRONG_ANSWER",
+      "error": "Test case 2: expected -47544258395, got '-41318232341'"
+     }
+    }
+   },
+   "metadata": {
+    "reward_source": "/logs/verifier/reward.json",
+    "verifier_exit_code": 0,
+    "verifier_output": "{\"reward\": 0.125, \"status\": \"WRONG_ANSWER\", \"passed\": 3, \"total\": 24, \"error\": \"Test case 2: expected -47544258395, got '-41318232341'\", \"outputs\": [\"11\", \"-41318232341\", \"2\", \"3825\", \"15\", \"183\", \"11\", \"-467227417574\", \"7601\", \"25441357192\", \"9\", \"-83\", \"-2147560991801072\", \"412544364062\", \"-370803\", \"-28382070895426\", \"974400652835\", \"-122\", \"12651321151431\", \"1234665554819\", \"-2359322336940\", \"-10711045678445\", \"21601734715\", \"-15190431424505\"]}\n",
+    "verifier_environment_mode": "separate"
+   },
+   "agent_caused_exit_reason": null,
+   "task_breakdown": {
+    "evaluation_run_duration": 14.825505782999983,
+    "accounting_id": null,
+    "cumulative_time_credit_cap_seconds": null,
+    "external_service_credit_applied_seconds": null,
+    "generation_elapsed_seconds": 103.26147527199998,
+    "sandbox_build_duration": 0.2276027820000195,
+    "agent_run_duration": 103.26147298500001,
+    "sandbox_run_duration": 132.64388117100003,
+    "base_generation_allowance_seconds": 540.0,
+    "external_service_overhead_seconds": null,
+    "external_service_credit_revision": null
+   },
+   "attempts": 1
+  },
+  "hard_1": {
+   "task_id": "hard_1",
+   "rewards": {
+    "reward": 1.0,
+    "passed_fraction": 1.0,
+    "instructions": 4257.0
+   },
+   "verifier_result": {
+    "rewards": {
+     "reward": 1.0,
+     "passed_fraction": 1.0,
+     "instructions": 4257.0
+    },
+    "details": {
+     "status": "success",
+     "scores": {
+      "reward": {
+       "value": 1.0
+      },
+      "passed_fraction": {
+       "value": 1.0
+      },
+      "instructions": {
+       "value": 4257.0
+      }
+     },
+     "metadata": {
+      "passed": 24.0,
+      "total": 24.0,
+      "grader_status": "PASS",
+      "error": ""
+     }
+    }
+   },
+   "metadata": {
+    "reward_source": "/logs/verifier/reward.json",
+    "verifier_exit_code": 0,
+    "verifier_output": "{\"reward\": 1.0, \"status\": \"PASS\", \"passed\": 24, \"total\": 24, \"error\": \"\", \"outputs\": [\"-2\", \"-5\", \"17\", \"-6\", \"-4\", \"-7\", \"7\", \"-3\", \"-3\", \"0\", \"-11\", \"23\", \"15\", \"-1\", \"-10\", \"5\", \"11\", \"9\", \"16\", \"-8\", \"67\", \"-12\", \"37\", \"21\"], \"instructions\": 4257}\n",
+    "verifier_environment_mode": "separate"
+   },
+   "agent_caused_exit_reason": null,
+   "task_breakdown": {
+    "evaluation_run_duration": 12.907451468000033,
+    "accounting_id": null,
+    "cumulative_time_credit_cap_seconds": null,
+    "external_service_credit_applied_seconds": null,
+    "generation_elapsed_seconds": 107.23330353799997,
+    "sandbox_build_duration": 0.2004638089999844,
+    "agent_run_duration": 107.23330127700001,
+    "sandbox_run_duration": 130.58566487800005,
+    "base_generation_allowance_seconds": 540.0,
+    "external_service_overhead_seconds": null,
+    "external_service_credit_revision": null
+   },
+   "attempts": 1
+  },
+  "hard_12": {
+   "task_id": "hard_12",
+   "rewards": {
+    "reward": 1.0,
+    "passed_fraction": 1.0,
+    "instructions": 2291.0
+   },
+   "verifier_result": {
+    "rewards": {
+     "reward": 1.0,
+     "passed_fraction": 1.0,
+     "instructions": 2291.0
+    },
+    "details": {
+     "status": "success",
+     "scores": {
+      "reward": {
+       "value": 1.0
+      },
+      "passed_fraction": {
+       "value": 1.0
+      },
+      "instructions": {
+       "value": 2291.0
+      }
+     },
+     "metadata": {
+      "passed": 24.0,
+      "total": 24.0,
+      "grader_status": "PASS",
+      "error": ""
+     }
+    }
+   },
+   "metadata": {
+    "reward_source": "/logs/verifier/reward.json",
+    "verifier_exit_code": 0,
+    "verifier_output": "{\"reward\": 1.0, \"status\": \"PASS\", \"passed\": 24, \"total\": 24, \"error\": \"\", \"outputs\": [\"3\", \"-150\", \"-332918047322383404\", \"-5653383109\", \"86275\", \"-315\", \"-642557897445475552\", \"-1643\", \"-311591253285312\", \"-180\", \"-97555739445804000\", \"-658349951499387720\", \"-1472717296512\", \"-45854519116266\", \"-645617602266\", \"-954734434907400\", \"-7613885817\", \"-43402857182685\", \"-35905266648160\", \"-377534795892780669\", \"-490779011403531656\", \"-468481711195391040\", \"-88439653120\", \"-926962422\"], \"instructions\": 2291}\n",
+    "verifier_environment_mode": "separate"
+   },
+   "agent_caused_exit_reason": null,
+   "task_breakdown": {
+    "evaluation_run_duration": 9.987830674000008,
+    "accounting_id": null,
+    "cumulative_time_credit_cap_seconds": null,
+    "external_service_credit_applied_seconds": null,
+    "generation_elapsed_seconds": 100.89352262299997,
+    "sandbox_build_duration": 0.22809736400000702,
+    "agent_run_duration": 100.89352052699996,
+    "sandbox_run_duration": 126.76454275599997,
+    "base_generation_allowance_seconds": 540.0,
+    "external_service_overhead_seconds": null,
+    "external_service_credit_revision": null
+   },
+   "attempts": 1
+  },
+  "hard_13": {
+   "task_id": "hard_13",
+   "rewards": {
+    "reward": 1.0,
+    "passed_fraction": 1.0,
+    "instructions": 29114.0
+   },
+   "verifier_result": {
+    "rewards": {
+     "reward": 1.0,
+     "passed_fraction": 1.0,
+     "instructions": 29114.0
+    },
+    "details": {
+     "status": "success",
+     "scores": {
+      "reward": {
+       "value": 1.0
+      },
+      "passed_fraction": {
+       "value": 1.0
+      },
+      "instructions": {
+       "value": 29114.0
+      }
+     },
+     "metadata": {
+      "passed": 24.0,
+      "total": 24.0,
+      "grader_status": "PASS",
+      "error": ""
+     }
+    }
+   },
+   "metadata": {
+    "reward_source": "/logs/verifier/reward.json",
+    "verifier_exit_code": 0,
+    "verifier_output": "{\"reward\": 1.0, \"status\": \"PASS\", \"passed\": 24, \"total\": 24, \"error\": \"\", \"outputs\": [\"-63187896692\", \"35\", \"-13237898731\", \"-27171835772\", \"5\", \"-101\", \"-165\", \"-82475726334\", \"81438559586\", \"-3750\", \"8002\", \"-4631\", \"-18506748189\", \"-1117\", \"37\", \"-9198\", \"-87853076203\", \"9\", \"-18965706030\", \"-3662\", \"-20\", \"-71192930842\", \"6546\", \"-1189\"], \"instructions\": 29114}\n",
+    "verifier_environment_mode": "separate"
+   },
+   "agent_caused_exit_reason": null,
+   "task_breakdown": {
+    "evaluation_run_duration": 10.25092570999999,
+    "accounting_id": null,
+    "cumulative_time_credit_cap_seconds": null,
+    "external_service_credit_applied_seconds": null,
+    "generation_elapsed_seconds": 94.73632666399999,
+    "sandbox_build_duration": 0.38265762099996437,
+    "agent_run_duration": 94.73632445100003,
+    "sandbox_run_duration": 120.98199452100005,
+    "base_generation_allowance_seconds": 540.0,
+    "external_service_overhead_seconds": null,
+    "external_service_credit_revision": null
+   },
+   "attempts": 1
+  },
+  "hard_11": {
+   "task_id": "hard_11",
+   "rewards": {
+    "reward": 1.0,
+    "passed_fraction": 1.0,
+    "instructions": 13633.0
+   },
+   "verifier_result": {
+    "rewards": {
+     "reward": 1.0,
+     "passed_fraction": 1.0,
+     "instructions": 13633.0
+    },
+    "details": {
+     "status": "success",
+     "scores": {
+      "reward": {
+       "value": 1.0
+      },
+      "passed_fraction": {
+       "value": 1.0
+      },
+      "instructions": {
+       "value": 13633.0
+      }
+     },
+     "metadata": {
+      "passed": 24.0,
+      "total": 24.0,
+      "grader_status": "PASS",
+      "error": ""
+     }
+    }
+   },
+   "metadata": {
+    "reward_source": "/logs/verifier/reward.json",
+    "verifier_exit_code": 0,
+    "verifier_output": "{\"reward\": 1.0, \"status\": \"PASS\", \"passed\": 24, \"total\": 24, \"error\": \"\", \"outputs\": [\"4354814777877\", \"-1047\", \"61864776478\", \"15990652467\", \"-1003\", \"980\", \"153974559149\", \"162191425785\", \"889\", \"-31391974525\", \"19131\", \"-296348674976\", \"-1851\", \"245\", \"1153\", \"-39355\", \"942\", \"15730319884\", \"203839823979\", \"982\", \"83734\", \"-14090\", \"36\", \"14917027378\"], \"instructions\": 13633}\n",
+    "verifier_environment_mode": "separate"
+   },
+   "agent_caused_exit_reason": null,
+   "task_breakdown": {
+    "evaluation_run_duration": 24.299916791999976,
+    "accounting_id": null,
+    "cumulative_time_credit_cap_seconds": null,
+    "external_service_credit_applied_seconds": null,
+    "generation_elapsed_seconds": 78.00960316499999,
+    "sandbox_build_duration": 0.2560766469999862,
+    "agent_run_duration": 78.00960078499998,
+    "sandbox_run_duration": 114.837295703,
+    "base_generation_allowance_seconds": 540.0,
+    "external_service_overhead_seconds": null,
+    "external_service_credit_revision": null
+   },
+   "attempts": 1
+  }
+ },
+ "task_errors": null
+}
