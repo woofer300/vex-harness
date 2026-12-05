@@ -1,0 +1,102 @@
+{
+  "name": "par_375",
+  "suite": "vex4",
+  "vex_code": "fn h1(x, y) {\n    let t = x + x * 7 - y;\n    if ((8 + x + t) * (1 + 9)) {\n        t = x + x;\n    } else {\n        t = ((x != y) < (x < t - y)) <= y == ((x - 6 - y) * (t - y == x) <= x);\n    }\n    return t < x;\n}\n\nfn h2(x, y) {\n    let t = (x + y) - y;\n    if (((t - y + y) + 4) + y) {\n        t = y - y + 5;\n    } else {\n        t = 8 + 2 + ((t == t - t) - x);\n    }\n    return x - 7 - t;\n}\n\nfn solve(arr, n, k) {\n    let a = n - arr[2] - 7;\n    let b = k - 4;\n    let c = arr[n] + n != ((arr[n] + k + arr[n]) + n) <= (a + b);\n    let d = 6 + (k * 1);\n    if (d - arr[n]) {\n        arr[1] = (4 > (7 * arr[2])) - h2(a, b) + a;\n        c = b + (arr[2] + d * (n - arr[2])) + k;\n    } else {\n        if (n - (6 - 3)) {\n            let i1 = 1;\n            while (n + i1) {\n                if (b - arr[3] + d) {\n                    par {\n                        arr[0] = (arr[i1] + b + k) - (c - (b == c * arr[i1 - 1]) - 4) * 4;\n                        let i2 = 1;\n                        while (n + i2) {\n                            c = (4 - a * i2) % 11;\n                            i2 = i2 - 1;\n                        }\n                        d = (4 - 9) % 11;\n                        arr[3] = k != n + 1;\n                    } {\n                        c = (9 - (c - a)) % 11;\n                        let i3 = 1;\n                        while (n + i3) {\n                            arr[i3] = arr[3] + c;\n                            i3 = i3 - 1;\n                        }\n                        b = (i1 < 5) % 13;\n                        c = (i1 - a * i1) % 13;\n                    } {\n                        let i4 = 1;\n                        while (n + i4) {\n                            arr[2] = 4 - arr[i4] > 6 - 2;\n                            b = (arr[i4] + 2) % 17;\n                            i4 = i4 - 1;\n                        }\n                        if (5 + 6) {\n                            arr[i1] = arr[i1] <= (b + arr[i1 - 1]) + (arr[n + i1] * arr[i1 - 1] - arr[i1 - 1]) * k;\n                            b = 2 + ((a - d < 6) == i1) - c * arr[n + i1];\n                        } else {\n                            d = 4 + k * (d + d);\n                        }\n                    }\n                    a = k > arr[i1] + i1;\n                } else {\n                    c = c % 23;\n                    if (arr[i1] - 3 + n) {\n                        c = (a * n) % 17;\n                    } else {\n                        arr[n + i1] = 3 * arr[n];\n                    }\n                }\n                a = d - 6 <= d * d;\n                par {\n                    let i5 = 1;\n                    while (n + i5) {\n                        if (6 - 4) {\n                            arr[i5] = 7 - k - d;\n                        } else {\n                            b = d + 9 - b;\n                            b = arr[n] + 6 < h2(c, k) + i5;\n                            k = i5 - 3 - h2(i5, 3) - 5;\n                        }\n                        arr[i5] = h2(n, d) > n;\n                        i5 = i5 - 1;\n                    }\n                    if (7 + 8) {\n                        d = 4 + arr[2];\n                    } else {\n                        arr[i1] = i1 - (a != 2 + k) == d * h1(a, n);\n                        k = (c + d) % 17;\n                        c = d + (k == b) + 6;\n                    }\n                } {\n                    let i6 = 1;\n                    while (n + i6) {\n                        if (d - k * arr[i6]) {\n                            arr[n + i6] = 1 + 4 + c;\n                        } else {\n                            c = ((k - 4 != a) - i6) % 13;\n                        }\n                        if (b + arr[n + i6] - ((i1 + k - arr[n]) - (a - 7) * (arr[i6 - 1] < 3))) {\n                            a = a % 23;\n                            b = 8 * 8 < 9;\n                        } else {\n                            c = (b > a) == i1 + a;\n                            b = 6 - (c - n < arr[i6]) != n;\n                        }\n                        i6 = i6 - 1;\n                    }\n                    if (k + a * d) {\n                        b = 1 + (i1 + (8 + k) - (6 - arr[n + i1] <= 8));\n                        arr[i1] = ((arr[n + i1] * d) - 4 - i1) <= i1 + arr[i1];\n                    } else {\n                        arr[2] = 2 <= 7 - d;\n                        arr[2] = 2 * arr[n];\n                    }\n                    if ((5 - 8 + arr[i1]) - ((n + n) + 8 + arr[n])) {\n                        a = 9 - d;\n                    } else {\n                        d = h2(k, a) + i1 == i1 - (i1 - (a - a));\n                        d = d % 23;\n                        arr[i1] = d == arr[i1] + arr[n];\n                    }\n                }\n                i1 = i1 - 1;\n            }\n        } else {\n            if (7 + 3 - n) {\n                let i7 = 1;\n                while (n - i7) {\n                    a = 2 + (arr[n] - arr[n - i7] + 1) - arr[n - i7];\n                    if (arr[n - i7] > (k - (1 > arr[i7]) * (k - c))) {\n                        par {\n                            let i8 = 1;\n                            while (n - i8) {\n                                k = arr[n - i8] - (k * 6 - k) + arr[i8];\n                                if (k + arr[i8] - i7) {\n                                    arr[i8] = 2 + (d + b - arr[i8]) <= c;\n                                    arr[i8] = b + ((n + n + arr[n - i8]) + 2 - a) * 9 - (n * c + k);\n                                } else {\n                                    k = k % 23;\n                                }\n                                i8 = i8 + 1;\n                            }\n                            arr[2] = (n - (a + 9)) < d - arr[n - i7] - n;\n                            c = c % 17;\n                        } {\n                            k = ((b * c) + k) - arr[i7] + i7;\n                            let i9 = 1;\n                            while (n - i9) {\n                                arr[i9] = (arr[4] * b + arr[n - i9]) + 6 == arr[n - i9] - b;\n                                i9 = i9 + 1;\n                            }\n                            k = arr[4] + arr[n - i7] - 8;\n                            a = c - (8 < i7 * n) + ((arr[i7] + i7 * arr[n - i7]) * 3) - arr[1];\n                        }\n                        b = n * h2(i7, c) - 7;\n                    } else {\n                        if (8 - (3 + (n + arr[i7] * 1))) {\n                            c = i7 + h2(k, 4);\n                            arr[i7] = arr[i7 - 1] + d;\n                        } else {\n                            c = k + 5 > 3 + k;\n                            arr[n - i7] = 8 - k > c;\n                        }\n                        arr[n + i7] = (k * i7) != b;\n                        arr[0] = k - n < 2;\n                    }\n                    i7 = i7 + 1;\n                }\n                arr[1] = b * 2;\n            } else {\n                arr[1] = h1(n, b) == d + k;\n            }\n            a = h2(k, a) != c - (arr[n] + b);\n            if (arr[n] + a + (arr[n] - (k - a) > 5)) {\n                k = k % 7;\n                b = 9 == a;\n            } else {\n                arr[3] = h1(d, 7) + k - arr[n];\n                let i10 = 1;\n                while (n + i10) {\n                    par {\n                        arr[1] = n * n;\n                        let i11 = 1;\n                        while (n + i11) {\n                            arr[n + i11] = 9 + n + c + i11;\n                            b = b % 11;\n                            i11 = i11 - 1;\n                        }\n                        b = arr[i10 - 1] * c - arr[n + i10];\n                    } {\n                        let i12 = 1;\n                        while (n + i12) {\n                            if (6 - n) {\n                                c = arr[i12 - 1] != ((4 - 8 + k) + (n > k * k)) + ((arr[i12] - d) <= i10);\n                            } else {\n                                k = k - 2 - n;\n                            }\n                            i12 = i12 - 1;\n                        }\n                        c = c + 8 + (d == a - i10);\n                    } {\n                        k = (i10 - (n == k > 3)) % 11;\n                        let i13 = 1;\n                        while (n + i13) {\n                            c = h2(d, 2) + i10 > arr[i13];\n                            arr[2] = n > k == 9 > arr[n + i13];\n                            i13 = i13 - 1;\n                        }\n                        if (b + (6 - i10)) {\n                            a = (i10 + arr[i10 - 1] - i10) % 13;\n                        } else {\n                            b = k + ((b == n) - i10) + i10 + 3;\n                            a = (c - 3 + (arr[n] - 1 > 2)) % 23;\n                        }\n                    }\n                    par {\n                        arr[3] = 9 - 6 + (c - 3 + (a == i10 - k));\n                        let i14 = 1;\n                        while (n + i14) {\n                            c = (9 - i10 - a) % 13;\n                            if (arr[i14] * (arr[i14 - 1] - n) - arr[3]) {\n                                arr[i14] = d + b - (d + b - n) - arr[i14];\n                            } else {\n                                k = ((9 + i10) - (i14 - i14)) % 17;\n                                d = (a + d * k) % 17;\n                            }\n                            i14 = i14 - 1;\n                        }\n                        a = a % 11;\n                        a = h1(i10, d) + arr[i10] == 1 - d;\n                    } {\n                        let i15 = 1;\n                        while (n + i15) {\n                            d = (arr[i15] > 3 + 3) % 7;\n                            k = (d == c + 9) % 11;\n                            i15 = i15 - 1;\n                        }\n                        if (n < 8) {\n                            arr[i10] = arr[1] + a == b - arr[n];\n                        } else {\n                            k = ((b * b * a) + arr[n]) % 11;\n                        }\n                    }\n                    i10 = i10 - 1;\n                }\n                d = (d + 6) % 17;\n            }\n        }\n    }\n    if ((b - k) < a) {\n        arr[3] = 8 != 3 - d;\n        par {\n            let i16 = 1;\n            while (n - i16) {\n                c = n != arr[i16] + a;\n                i16 = i16 + 1;\n            }\n            if (h2(d, a) * h1(a, 5) + n) {\n                a = a % 7;\n            } else {\n                arr[0] = 6 + (d - n);\n                arr[0] = (arr[n] - 3 + arr[n]) + 9 == arr[n] - (c * a + 2);\n            }\n        } {\n            d = ((k - 1) - c) % 23;\n            let i17 = 1;\n            while (n - i17) {\n                c = k + b - (b - (arr[n] * 8));\n                i17 = i17 + 1;\n            }\n            arr[1] = k + b > 3 - arr[4];\n            arr[3] = 6 + k + 7;\n        } {\n            arr[2] = 9 - (arr[n] - 9 - (arr[1] != n)) + (7 * c * (k * n));\n            let i18 = 1;\n            while (n - i18) {\n                c = c % 11;\n                i18 = i18 + 1;\n            }\n            k = k % 7;\n            c = (arr[n] - d) % 7;\n        }\n    } else {\n        if (b * d * a) {\n            b = b % 11;\n            if (k + n) {\n                c = (arr[n] + 6) % 17;\n                d = (k - 9 + n) + arr[n] + arr[n] + ((arr[1] < k * arr[n]) != k + (k + n));\n            } else {\n                b = (d > n) + 8 - c;\n                c = 7 + n - d;\n            }\n        } else {\n            b = (n - b) + 7 - 7 <= c;\n            k = 6 - 7 + a;\n        }\n        par {\n            let i19 = 1;\n            while (n + i19) {\n                if ((c + k + n) + 3) {\n                    arr[i19] = i19 == i19;\n                    b = (n - d + n) % 13;\n                } else {\n                    c = (9 + 1) % 7;\n                    d = i19 + d < arr[1];\n                }\n                i19 = i19 - 1;\n            }\n            a = 2 + n > arr[n];\n            a = h2(n, a) < 3 - k;\n        } {\n            let i20 = 1;\n            while (n + i20) {\n                arr[i20] = ((arr[1] < arr[i20]) + c) + arr[3] + i20;\n                if (6 + 2) {\n                    c = ((c * b * k) <= d + arr[2]) % 7;\n                    k = ((k + b - d) - b + 8) % 7;\n                } else {\n                    c = (a + (6 + a) + n) % 17;\n                    arr[0] = 5 == d;\n                    c = (3 - d - (i20 - a)) % 13;\n                }\n                i20 = i20 - 1;\n            }\n            c = (d - c) % 11;\n        } {\n            d = (a + b > k) + (b - k != 6) - c;\n            let i21 = 1;\n            while (n + i21) {\n                if ((d - (n + k)) != (i21 + (3 + b - b))) {\n                    b = (b - k - 4) + (c * arr[3]) + h1(i21, 1) < i21;\n                    arr[i21] = 6 + arr[1];\n                } else {\n                    k = (4 <= (arr[i21 + 1] == i21 - 9) - 8) == arr[i21];\n                }\n                i21 = i21 - 1;\n            }\n            c = h2(n, b) - (n - a - d) != h1(d, k) < 3;\n        }\n        par {\n            let i22 = 1;\n            while (n + i22) {\n                if (8 + (c < (d * arr[n] * c) + a) + (arr[i22 - 1] * c < arr[3])) {\n                    b = 5 + k;\n                } else {\n                    a = ((arr[i22 + 1] * arr[i22 + 1]) > 8) > 8 + c;\n                }\n                i22 = i22 - 1;\n            }\n            a = (n + arr[2]) - b == 6;\n            d = b + (arr[n] == c < n);\n        } {\n            arr[3] = c - d == arr[n] - k;\n            let i23 = 1;\n            while (n + i23) {\n                a = k + ((3 != n > arr[n + i23]) - n + i23);\n                i23 = i23 - 1;\n            }\n            k = 8 * ((2 + arr[n] + n) * (a + arr[n] + k));\n            d = d % 13;\n        }\n    }\n    let s = 0;\n    let q = 1;\n    while ((n + 1) - q) {\n        s = (s * 3) + arr[q];\n        q = q + 1;\n    }\n    return s + ((k < b) - (b + k) - a) + (4 + (d * b <= k)) + (1 + (7 - c - d));\n}\n",
+  "signature": [
+    "arr",
+    "int",
+    "int"
+  ],
+  "test_cases": [
+    [
+      [
+        -4,
+        -5,
+        7,
+        8,
+        -5
+      ],
+      5,
+      -9
+    ],
+    [
+      [
+        3,
+        4,
+        0,
+        9,
+        2,
+        -1
+      ],
+      6,
+      -1
+    ],
+    [
+      [
+        7,
+        3,
+        -5,
+        -7
+      ],
+      4,
+      4
+    ],
+    [
+      [
+        7,
+        6,
+        -6,
+        -8,
+        -3,
+        3
+      ],
+      6,
+      -8
+    ],
+    [
+      [
+        3,
+        0,
+        -2,
+        -1,
+        1,
+        -3
+      ],
+      6,
+      -2
+    ],
+    [
+      [
+        4,
+        4,
+        9,
+        -9,
+        8
+      ],
+      5,
+      -6
+    ]
+  ],
+  "expected": [
+    -309,
+    869,
+    1005,
+    519,
+    869,
+    -519
+  ],
+  "rule_differs": {
+    "dir_flip": 6,
+    "write0": 6,
+    "while_nz": 6,
+    "else_swap": 6,
+    "par_else": 6,
+    "op5": 6,
+    "split": 6,
+    "slices": 6
+  },
+  "lines": 375,
+  "seed": 30101751,
+  "target": 280,
+  "var_div": false
+}

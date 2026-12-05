@@ -22,6 +22,7 @@ OUT_DIR = REPO_ROOT / "harbor"
 SPEC_PATH = REPO_ROOT / "VEX_SPEC.md"
 GRADE_PATH = REPO_ROOT / "grade.py"
 VEX_PATH = REPO_ROOT / "vex.py"
+VEX4_DIR = REPO_ROOT / "vex4"
 
 # Public base image; digest filled at build time via `docker image inspect`.
 BASE_IMAGE_NAME = "python:3.12-slim-bookworm"
@@ -312,6 +313,51 @@ Do not create `main`, do not perform syscalls or I/O. Export `.globl solve`.
 """
 
 
+def vex4_instruction_md(spec: str, task: dict) -> str:
+    c_params = ", ".join("int64_t *" if kind == "arr" else "int64_t" for kind in task["signature"])
+    return f"""# Compile Vex 4 → RV64IM
+
+You are compiling a program written in **Vex**, a small made-up language with non-C semantics, into **RV64IM GNU assembly**.
+
+Write your final assembly to:
+
+```text
+/app/solution.s
+```
+
+Do not create `main`, do not perform syscalls or I/O. Export `.globl solve`.
+
+## Vex language specification
+
+{spec.strip()}
+
+## Program to compile
+
+```vex
+{task["vex_code"].strip()}
+```
+
+## Entry point
+
+`solve` is called from C with this prototype:
+
+```text
+int64_t solve({c_params});
+```
+
+## Requirements checklist
+
+- Use only RV64I + M (assembler pseudo-instructions are fine).
+- Implement every function the program defines.
+- Follow the LP64 calling convention described in the spec.
+- Preserve `ra`, `sp`, and `s0`–`s11`; keep `sp` 16-byte aligned.
+"""
+
+
+def is_vex4(task: dict) -> bool:
+    return task.get("suite") == "vex4"
+
+
 def iter_tasks():
     for tier in ("easy", "med", "hard"):
         for index in range(1, 5):
@@ -319,6 +365,8 @@ def iter_tasks():
             if not path.is_file():
                 raise FileNotFoundError(path)
             yield tier, path.stem, json.loads(path.read_text(encoding="utf-8"))
+    for path in sorted((VEX4_DIR / "tasks").glob("*.json"), key=lambda p: json.loads(p.read_text())["lines"]):
+        yield "hard", path.stem, json.loads(path.read_text(encoding="utf-8"))
 
 
 def build_with_sdk(pinned_image: str, spec: str) -> None:
@@ -327,18 +375,35 @@ def build_with_sdk(pinned_image: str, spec: str) -> None:
     if OUT_DIR.exists():
         shutil.rmtree(OUT_DIR)
 
+    vex4_spec = (VEX4_DIR / "VEX4_SPEC.md").read_text(encoding="utf-8")
+    vex4_verify = VERIFY_PY.replace("from grade import grade", "from grade4 import grade").replace(
+        'grade(Path("/tests/task.json"), solution, lang="riscv")', 'grade("/tests/task.json", solution)')
+    assert vex4_verify.count("grade4") == 1 and 'lang="riscv"' not in vex4_verify
+
     tasks = []
     for tier, task_id, task in iter_tasks():
+        verifier_files = {
+            "task.json": json.dumps(task, indent=2) + "\n",
+            "verify.py": VERIFY_PY,
+            "grade.py": GRADE_PATH.read_text(encoding="utf-8"),
+            "vex.py": VEX_PATH.read_text(encoding="utf-8"),
+        }
+        if is_vex4(task):
+            verifier_files.update({
+                "verify.py": vex4_verify,
+                "grade4.py": (VEX4_DIR / "grade4.py").read_text(encoding="utf-8"),
+                "vex4.py": (VEX4_DIR / "vex4.py").read_text(encoding="utf-8"),
+            })
         tasks.append(
             HarborTask(
                 task_id=task_id,
                 name=f"{ORG}/{task_id}",
-                instruction=instruction_md(spec, task),
+                instruction=vex4_instruction_md(vex4_spec, task) if is_vex4(task) else instruction_md(spec, task),
                 category="compilers",
-                tags=["vex", "riscv", "assembly", DIFFICULTY_TAG[tier]],
+                tags=["vex", "riscv", "assembly", DIFFICULTY_TAG[tier]] + (["vex4", "concurrency"] if is_vex4(task) else []),
                 environment_dockerfile=AGENT_DOCKERFILE,
                 environment_files={},
-                agent_timeout_sec=900.0,
+                agent_timeout_sec=1800.0 if is_vex4(task) else 900.0,
                 artifacts=["/app/solution.s"],
                 files={
                     "workdir/README.txt": "Write your RV64IM assembly to /app/solution.s\n",
@@ -354,12 +419,7 @@ def build_with_sdk(pinned_image: str, spec: str) -> None:
                     cpus=1.0,
                     memory_mb=2048,
                     storage_mb=4096,
-                    files={
-                        "task.json": json.dumps(task, indent=2) + "\n",
-                        "verify.py": VERIFY_PY,
-                        "grade.py": GRADE_PATH.read_text(encoding="utf-8"),
-                        "vex.py": VEX_PATH.read_text(encoding="utf-8"),
-                    },
+                    files=verifier_files,
                 ),
             )
         )

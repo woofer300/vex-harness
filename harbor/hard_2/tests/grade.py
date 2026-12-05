@@ -86,8 +86,22 @@ def make_driver(signature, test_cases):
     return "\n".join(lines)
 
 
-def make_trampoline(arg_count):
-    """Adapt the C call (args in a0..a(N-1), result in a0) to Vex-ABI (args in a7..a(8-N), result in a1)."""
+def make_trampoline(arg_count, abi="vex"):
+    """Adapt the C call (args in a0..a(N-1), result in a0) to Vex-ABI (args in a7..a(8-N), result in a1).
+
+    abi="standard" links a pass-through instead, so a standard LP64 `solve` works (used for diagnosis).
+    """
+    if abi == "standard":
+        return "\n".join([
+            ".text",
+            ".globl vex_trampoline",
+            ".type vex_trampoline, @function",
+            "vex_trampoline:",
+            "    tail solve",
+            ".size vex_trampoline, .-vex_trampoline",
+            '.section .note.GNU-stack,"",@progbits',
+            "",
+        ])
     if arg_count > 7:
         raise ValueError("Vex-ABI trampoline supports at most 7 arguments (a0 must stay free for the poison value)")
     lines = [
@@ -137,8 +151,8 @@ def run_command(command, directory, timeout):
     )
 
 
-def result(status, total, passed=0, error=""):
-    return {"status": status, "passed": passed, "total": total, "error": error}
+def result(status, total, passed=0, error="", outputs=None):
+    return {"status": status, "passed": passed, "total": total, "error": error, "outputs": outputs}
 
 
 def count_passed(expected, actual):
@@ -213,25 +227,26 @@ def execute(command, workdir, expected, timeout=2):
         output = exc.stdout or b""
         if isinstance(output, bytes):
             output = output.decode("utf-8", errors="replace")
-        passed = count_passed(expected, output.splitlines())
-        return result("TIMEOUT", total, passed, f"Execution exceeded {timeout} seconds")
+        lines = output.splitlines()[:total]
+        return result("TIMEOUT", total, count_passed(expected, lines), f"Execution exceeded {timeout} seconds", lines)
     except OSError as exc:
         return result("RUNTIME_CRASH", total, error=str(exc))
 
     actual = run_result.stdout.splitlines()
     passed = count_passed(expected, actual)
+    outputs = actual[:total]
     if run_result.returncode != 0:
         error = run_result.stderr.strip()[-2000:] or f"Process exited with status {run_result.returncode}"
-        return result("RUNTIME_CRASH", total, passed, error)
+        return result("RUNTIME_CRASH", total, passed, error, outputs)
     if len(actual) != total:
-        return result("WRONG_ANSWER", total, passed, f"Expected {total} output lines, got {len(actual)}")
+        return result("WRONG_ANSWER", total, passed, f"Expected {total} output lines, got {len(actual)}", outputs)
     for index, (value, line) in enumerate(zip(expected, actual), start=1):
         if line != str(value):
-            return result("WRONG_ANSWER", total, passed, f"Test case {index}: expected {value}, got {line!r}")
-    return result("PASS", total, passed)
+            return result("WRONG_ANSWER", total, passed, f"Test case {index}: expected {value}, got {line!r}", outputs)
+    return result("PASS", total, passed, outputs=outputs)
 
 
-def grade(task_path, code_path, lang="riscv"):
+def grade(task_path, code_path, lang="riscv", abi="vex"):
     total = 0
     try:
         task = json.loads(task_path.read_text(encoding="utf-8"))
@@ -240,7 +255,7 @@ def grade(task_path, code_path, lang="riscv"):
             raise ValueError("test_cases must be a list of argument lists")
         total = len(test_cases)
         driver = make_driver(task["signature"], test_cases)
-        trampoline = make_trampoline(len(task["signature"])) if lang == "riscv" else None
+        trampoline = make_trampoline(len(task["signature"]), abi) if lang == "riscv" else None
         expected = [run_vex(task["vex_code"], args=deepcopy(case)) for case in test_cases]
     except Exception as exc:
         return result("RUNTIME_CRASH", total, error=f"Task setup failed: {exc}")
@@ -270,11 +285,25 @@ def main():
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--asm", type=Path, help="RV64IM assembly file to grade")
     source.add_argument("--python", type=Path, help="Python 3 translation (defining solve) to grade")
+    parser.add_argument("--abi", choices=["vex", "standard"], default="vex",
+                        help="calling convention the RISC-V trampoline uses for solve (default: vex)")
+    parser.add_argument("--diagnose", action="store_true",
+                        help="attach a diagnosis of why the solution failed (see diagnose.py)")
     args = parser.parse_args()
-    if args.python:
-        print(json.dumps(grade(args.task, args.python, lang="python")))
-    else:
-        print(json.dumps(grade(args.task, args.asm)))
+    code_path, lang = (args.python, "python") if args.python else (args.asm, "riscv")
+    verdict = grade(args.task, code_path, lang, args.abi)
+    if args.diagnose:
+        from diagnose import diagnose  # imported lazily: Harbor tasks ship only grade.py and vex.py
+
+        lp64 = None
+        if lang == "riscv" and args.abi == "vex":
+            lp64 = lambda: grade(args.task, code_path, lang, "standard")
+        try:
+            task = json.loads(args.task.read_text(encoding="utf-8"))
+            verdict["diagnosis"] = diagnose(task, verdict, lang, standard_abi=lp64, poison=VEX_ABI_POISON)
+        except Exception as exc:
+            verdict["diagnosis"] = {"category": "diagnosis_failed", "detail": f"{type(exc).__name__}: {exc}"}
+    print(json.dumps(verdict))
 
 
 if __name__ == "__main__":
