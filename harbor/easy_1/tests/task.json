@@ -1,0 +1,41 @@
+{
+  "name": "easy_1",
+  "vex_code": "fn solve(a, b, c) {\n    let q = a / b;\n    let r = a % b;\n    let t = q * 2 + r - c;\n    if (r) {\n        t = t - b * 3 - 1;\n    } else {\n        t = t + c / 2;\n    }\n    if (t % 3) {\n        t = t * 10 - 7;\n    }\n    return t + (q < c) * 100;\n}\n",
+  "signature": [
+    "int",
+    "int",
+    "int"
+  ],
+  "test_cases": [
+    [
+      -7,
+      2,
+      3
+    ],
+    [
+      17,
+      -5,
+      -4
+    ],
+    [
+      -11,
+      4,
+      0
+    ],
+    [
+      -20,
+      6,
+      -9
+    ],
+    [
+      23,
+      -4,
+      11
+    ],
+    [
+      -10,
+      3,
+      5
+    ]
+  ]
+}

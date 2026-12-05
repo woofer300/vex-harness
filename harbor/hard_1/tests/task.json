@@ -1,0 +1,77 @@
+{
+  "name": "hard_1",
+  "vex_code": "fn combine(a, b, d, k) {\n    if ((a - b) % k) {\n        return (a - b) / 2 + d;\n    }\n    return a * 2 - b / 3 + d;\n}\n\nfn rec(arr, lo, hi, d, k) {\n    if (hi - lo) {\n        return (arr[lo] * d + 1) / 2 + lo;\n    }\n    let mid = (lo + hi) / 2;\n    let left = rec(arr, lo, mid, d + 1, k);\n    let right = rec(arr, mid + 1, hi, d + 1, k);\n    return combine(left, right, d, k);\n}\n\nfn solve(arr, n, k) {\n    return rec(arr, 1, n, 1, k);\n}\n",
+  "signature": [
+    "arr",
+    "int",
+    "int"
+  ],
+  "test_cases": [
+    [
+      [
+        -20
+      ],
+      1,
+      3
+    ],
+    [
+      [
+        10,
+        -34,
+        -31
+      ],
+      3,
+      -3
+    ],
+    [
+      [
+        -34,
+        -17,
+        -3,
+        -37,
+        -8
+      ],
+      5,
+      3
+    ],
+    [
+      [
+        -36,
+        -29,
+        15,
+        13,
+        -32,
+        -10,
+        -29
+      ],
+      7,
+      -3
+    ],
+    [
+      [
+        28,
+        4,
+        37,
+        8,
+        15,
+        38,
+        4,
+        37
+      ],
+      8,
+      -3
+    ],
+    [
+      [
+        10,
+        -34,
+        -12,
+        -35,
+        31,
+        -23
+      ],
+      6,
+      4
+    ]
+  ]
+}

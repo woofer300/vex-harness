@@ -1,0 +1,10 @@
+{
+  "reward": {
+    "unit": "1",
+    "description": "1 if all hidden tests pass, else passed/total"
+  },
+  "passed_fraction": {
+    "unit": "1",
+    "description": "Fraction of hidden test cases passed"
+  }
+}

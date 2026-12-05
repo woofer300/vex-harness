@@ -1,0 +1,60 @@
+{
+  "name": "easy_4",
+  "vex_code": "fn solve(a, b, c, d) {\n    let q = a / b;\n    let r = c % d;\n    let code = (q < r) * 4 + (q == 0) * 2 + (r > 1);\n    let t = q - r - code;\n    if (code - 4) {\n        t = t * 5 - 2;\n    } else {\n        t = t - c / 3;\n    }\n    if (t % 4) {\n        return d - t / 2;\n    }\n    return t * 3 + a;\n}\n",
+  "signature": [
+    "int",
+    "int",
+    "int",
+    "int"
+  ],
+  "test_cases": [
+    [
+      -37,
+      31,
+      -12,
+      7
+    ],
+    [
+      0,
+      -30,
+      5,
+      -8
+    ],
+    [
+      14,
+      -31,
+      -14,
+      20
+    ],
+    [
+      -2,
+      -22,
+      0,
+      -5
+    ],
+    [
+      17,
+      2,
+      -35,
+      -16
+    ],
+    [
+      -20,
+      29,
+      10,
+      28
+    ],
+    [
+      -34,
+      8,
+      22,
+      25
+    ],
+    [
+      14,
+      -36,
+      -38,
+      -23
+    ]
+  ]
+}

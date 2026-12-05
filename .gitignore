@@ -3,3 +3,6 @@
 __pycache__/
 bench_outputs/
 .DS_Store
+modal.json
+*.pem
+credentials*.json

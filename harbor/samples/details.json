@@ -1,0 +1,16 @@
+{
+  "status": "success",
+  "scores": {
+    "reward": {
+      "value": 1.0
+    },
+    "passed_fraction": {
+      "value": 1.0
+    }
+  },
+  "metadata": {
+    "passed": 6,
+    "total": 6,
+    "grader_status": "PASS"
+  }
+}
