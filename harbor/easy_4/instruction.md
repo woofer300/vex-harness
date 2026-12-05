@@ -51,19 +51,20 @@ This section applies only when compiling Vex to RISC-V assembly; it does not cha
 
 ```vex
 fn solve(a, b, c, d) {
-    let q = a / b;
-    let r = c % d;
-    let code = (q < r) * 4 + (q == 0) * 2 + (r > 1);
-    let t = q - r - code;
-    if (code - 4) {
-        t = t * 5 - 2;
+    let both = (a < b) + (c < d);
+    let either = (a < c) * (b < d);
+    let score = 0;
+    if (both) {
+        score = a - b - c - d;
     } else {
-        t = t - c / 3;
+        score = a * b - c * d;
     }
-    if (t % 4) {
-        return d - t / 2;
+    if (either) {
+        score = score + 1000;
+    } else {
+        score = score / -3;
     }
-    return t * 3 + a;
+    return score * 2 + both - either;
 }
 ```
 

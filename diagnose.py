@@ -20,6 +20,10 @@ import re
 from misreadings import FLAGS, LABELS, outcome, run_variant
 from vex import run_vex
 
+# check_tasks.py keeps every real case under 5,000 steps, so a misreading still running at 10x that is
+# treated as nonterminating (the default 200,000 made replays of loop-heavy tasks take over 30 s).
+VARIANT_STEP_LIMIT = 50_000
+
 ASSEMBLER_ERROR_KINDS = [
     ("invalid_instruction", r"unrecognized opcode|illegal operands?|unknown register|invalid register"),
     ("undefined_symbol", r"undefined reference"),
@@ -71,7 +75,8 @@ def attribute(task, verdict, lang):
         flags = dict.fromkeys(combo, True)
         hits = []
         for i in failing:
-            predicted = outcome(lambda: run_variant(task["vex_code"], deepcopy(cases[i]), **flags))
+            predicted = outcome(lambda: run_variant(task["vex_code"], deepcopy(cases[i]), step_limit=VARIANT_STEP_LIMIT,
+                                                    **flags))
             if i < len(outputs) and outputs[i] == str(predicted):
                 hits.append(i)
             elif i == len(outputs) and crash_reproduced(lang, verdict, predicted):

@@ -35,6 +35,13 @@ INFRA = {"API_ERROR", "GRADER_ERROR", "TASK_ERROR"}
 DEFAULT_SUMMARIES = ["bench_outputs/summary.json", "bench_outputs/summary_python.json"]
 
 
+def suite_task_paths(tasks_dir=Path(__file__).resolve().parent / "tasks"):
+    """The benchmark's task files (<tier>_<number>.json), ordered by tier and then number."""
+    paths = [path for tier in TIERS for path in Path(tasks_dir).glob(f"{tier}_*.json")
+             if path.stem.split("_", 1)[1].isdigit()]
+    return sorted(paths, key=lambda path: (TIERS.index(path.stem.split("_")[0]), int(path.stem.split("_")[1])))
+
+
 def find(node, wanted):
     """First value in nested JSON for which wanted(key, value) is true, searching breadth-first."""
     queue = [node]

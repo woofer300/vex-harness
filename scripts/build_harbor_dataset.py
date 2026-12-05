@@ -15,6 +15,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 
+import score  # noqa: E402
 from vex import Parser, tokenize  # noqa: E402
 
 TASKS_DIR = REPO_ROOT / "tasks"
@@ -359,12 +360,9 @@ def is_vex4(task: dict) -> bool:
 
 
 def iter_tasks():
-    for tier in ("easy", "med", "hard"):
-        for index in range(1, 5):
-            path = TASKS_DIR / f"{tier}_{index}.json"
-            if not path.is_file():
-                raise FileNotFoundError(path)
-            yield tier, path.stem, json.loads(path.read_text(encoding="utf-8"))
+    for path in score.suite_task_paths(TASKS_DIR):
+        tier = path.stem.split("_", 1)[0]
+        yield tier, path.stem, json.loads(path.read_text(encoding="utf-8"))
     for path in sorted((VEX4_DIR / "tasks").glob("*.json"), key=lambda p: json.loads(p.read_text())["lines"]):
         yield "hard", path.stem, json.loads(path.read_text(encoding="utf-8"))
 

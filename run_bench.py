@@ -25,7 +25,7 @@ DEFAULT_MODELS = [
     "google/gemini-4-carbon", "google/gemini-3.8-flash",
     "deepseek/deepseek-v4.1-flash-1017", "meta/muse-spark-open",
 ]
-DEFAULT_TASKS = [f"tasks/{tier}_{i}.json" for tier in ("easy", "med", "hard") for i in range(1, 5)]
+DEFAULT_TASKS = [f"tasks/{p.stem}.json" for p in score.suite_task_paths()]
 C_TYPES = {"int": "int64_t", "arr": "int64_t *, pointer to the array's first element arr[1]"}
 PY_TYPES = {"int": "int", "arr": "list[int]"}
 

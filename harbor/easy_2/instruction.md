@@ -50,27 +50,26 @@ This section applies only when compiling Vex to RISC-V assembly; it does not cha
 ## Program to compile
 
 ```vex
-fn solve(x, y) {
-    let s = x - y - 3;
-    let p = x * y + 2;
-    let m = p - s / 4;
-    if (s % 5) {
-        m = m + x - y;
+fn solve(a, b, c) {
+    let t = a + b < c;
+    let u = a * 2 - b - c + 1;
+    let v = u / 3 - t % 4;
+    if (v % 2) {
+        return u - v - t;
     }
-    if (m % 2) {
-        m = m / 3 - 1;
-    } else {
-        m = 0 - m * 2 + 1;
+    if (t >= v) {
+        return t * v - u / 2;
     }
-    return m + (x > y) - (y >= 0) * 7;
+    return v * 10 + t;
 }
 ```
 
 ## Exact Vex-ABI register mapping for this `solve`
 
 ```text
-    x -> a7   (int64_t)
-    y -> a6   (int64_t)
+    a -> a7   (int64_t)
+    b -> a6   (int64_t)
+    c -> a5   (int64_t)
     return value -> a1 (NOT a0)
 ```
 

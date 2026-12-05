@@ -50,33 +50,30 @@ This section applies only when compiling Vex to RISC-V assembly; it does not cha
 ## Program to compile
 
 ```vex
-fn solve(arr, n, k) {
-    let i = n;
-    let done = 0;
-    let evens = 0;
-    while (done) {
-        let v = arr[i] / k - arr[i] % k;
-        arr[i] = v;
-        if (v % 2) {
-            evens = evens + i;
+fn solve(xs, ys, n) {
+    let i = 1;
+    let acc = 0;
+    let flips = 0;
+    let p = 0;
+    while (i <= n) {
+        p = xs[i] * ys[n + 1 - i];
+        if (p < 0) {
+            flips = flips + 1;
+            ys[n + 1 - i] = 0 - p / 3;
         }
-        if (i - 1) {
-            done = 1;
-        } else {
-            arr[i - 1] = arr[i - 1] - v;
-            i = i - 1;
-        }
+        acc = acc + p - i * xs[i] > ys[i];
+        i = i + 1;
     }
-    return evens * 100 + arr[1] - arr[n];
+    return acc * 2 - flips + ys[1] - xs[n];
 }
 ```
 
 ## Exact Vex-ABI register mapping for this `solve`
 
 ```text
-    arr -> a7   (int64_t *, pointer to the array's first element arr[1])
-    n -> a6   (int64_t)
-    k -> a5   (int64_t)
+    xs -> a7   (int64_t *, pointer to the array's first element arr[1])
+    ys -> a6   (int64_t *, pointer to the array's first element arr[1])
+    n -> a5   (int64_t)
     return value -> a1 (NOT a0)
 ```
 

@@ -2,6 +2,8 @@
 
 Shared by check_tasks.py (task calibration) and diagnose.py (failure attribution).
 """
+from functools import lru_cache
+
 from vex import Parser, i64, tokenize
 
 FLAGS = ["c_prec", "trunc_div", "c_bool", "zero_index"]
@@ -34,6 +36,27 @@ class Nontermination(Exception):
     pass
 
 
+class Trace:
+    """What one run executed (check_tasks.py's coverage gate). Statements are keyed by id() in parse(src)."""
+
+    def __init__(self):
+        self.stmts = set()
+        self.branches = set()  # (id(if statement), whether the then-branch ran)
+        self.loops = {}  # id(while statement) -> most iterations in a single execution of the loop
+        self.steps = 0
+        self.depth = 0
+
+
+@lru_cache(maxsize=None)
+def parse(src, c_prec=False):
+    return (CParser if c_prec else Parser)(tokenize(src)).parse_program()
+
+
+def i32(v):
+    v &= 0xFFFFFFFF
+    return v - 0x100000000 if v >= 0x80000000 else v
+
+
 def trunc_divmod(l, r):
     q = abs(l) // abs(r)
     if (l < 0) != (r < 0):
@@ -41,15 +64,18 @@ def trunc_divmod(l, r):
     return q, l - q * r
 
 
-def run_variant(src, args, zero_index=False, trunc_div=False, c_bool=False, c_prec=False, no_wrap=False):
-    funcs = (CParser if c_prec else Parser)(tokenize(src)).parse_program()
+def run_variant(src, args, zero_index=False, trunc_div=False, c_bool=False, c_prec=False, no_wrap=False,
+                int32=False, trace=None, step_limit=STEP_LIMIT):
+    """int32 models RISC-V code that uses 32-bit instructions (lw, addw, mulw, divw, ...): every arithmetic
+    result and array load is truncated to 32 bits and sign-extended. It is not one of the FLAGS."""
+    funcs = parse(src, c_prec)
     steps = [0]
     true_val, false_val = (1, 0) if c_bool else (0, 1)
 
     def wrap(v):
         if no_wrap and v != i64(v):
             raise OverflowError(f"int64 overflow: {v}")
-        return i64(v)
+        return i32(v) if int32 else i64(v)
 
     def truthy(v):
         return v != 0 if c_bool else v == 0
@@ -70,7 +96,8 @@ def run_variant(src, args, zero_index=False, trunc_div=False, c_bool=False, c_pr
             return wrap(-ev(node[1], env))
         if tag == "arr_get":
             arr = env[node[1]]
-            return i64(arr[index(arr, ev(node[2], env))])
+            value = arr[index(arr, ev(node[2], env))]
+            return i32(value) if int32 else i64(value)
         if tag == "call":
             return call(node[1], [ev(a, env) for a in node[2]], depth=env["__depth"] + 1)
         _, op, ln, rn = node
@@ -87,13 +114,15 @@ def run_variant(src, args, zero_index=False, trunc_div=False, c_bool=False, c_pr
 
     def tick():
         steps[0] += 1
-        if steps[0] > STEP_LIMIT:
-            raise Nontermination(f"exceeded {STEP_LIMIT} steps")
+        if steps[0] > step_limit:
+            raise Nontermination(f"exceeded {step_limit} steps")
 
     def block(stmts, env):
         for s in stmts:
             tick()
             tag = s[0]
+            if trace is not None:
+                trace.stmts.add(id(s))
             if tag in ("let", "assign"):
                 env[s[1]] = ev(s[2], env)
             elif tag == "arr_set":
@@ -101,10 +130,17 @@ def run_variant(src, args, zero_index=False, trunc_div=False, c_bool=False, c_pr
                 pos = index(arr, ev(s[2], env))
                 arr[pos] = ev(s[3], env)
             elif tag == "if":
-                block(s[2] if truthy(ev(s[1], env)) else s[3], env)
+                taken = truthy(ev(s[1], env))
+                if trace is not None:
+                    trace.branches.add((id(s), taken))
+                block(s[2] if taken else s[3], env)
             elif tag == "while":
+                trips = 0
                 while truthy(ev(s[1], env)):
                     tick()
+                    trips += 1
+                    if trace is not None and trips > trace.loops.get(id(s), 0):
+                        trace.loops[id(s)] = trips
                     block(s[2], env)
             elif tag == "return":
                 raise Ret(ev(s[1], env))
@@ -116,6 +152,8 @@ def run_variant(src, args, zero_index=False, trunc_div=False, c_bool=False, c_pr
     def call(name, call_args, depth=0):
         if depth > DEPTH_LIMIT:
             raise Nontermination(f"recursion depth > {DEPTH_LIMIT}")
+        if trace is not None:
+            trace.depth = max(trace.depth, depth)
         params, body = funcs[name]
         env = dict(zip(params, call_args))
         env["__depth"] = depth
@@ -125,7 +163,11 @@ def run_variant(src, args, zero_index=False, trunc_div=False, c_bool=False, c_pr
             return r.val
         return 0
 
-    return call("solve", list(args))
+    try:
+        return call("solve", list(args))
+    finally:
+        if trace is not None:
+            trace.steps = steps[0]
 
 
 def outcome(fn):

@@ -50,19 +50,12 @@ This section applies only when compiling Vex to RISC-V assembly; it does not cha
 ## Program to compile
 
 ```vex
-fn solve(a, b, c) {
-    let d = a * a - b * c;
-    let e = d / 7 + c % 3;
-    let f = a < b == c;
-    if (f) {
-        e = e - a - b;
-    } else {
-        e = e * 2 + c;
-    }
-    if (e - c) {
-        e = e - 100;
-    }
-    return (e % 9) * 10 - e / 4;
+fn solve(a, b) {
+    let m1 = a % b;
+    let m2 = -a % b;
+    let m3 = a % -b;
+    let flags = 4 * (m1 < m2) + 2 * (m2 > m3) + (a >= b);
+    return flags * 1000 + m1 * 100 - m2 * 10 + m3;
 }
 ```
 
@@ -71,7 +64,6 @@ fn solve(a, b, c) {
 ```text
     a -> a7   (int64_t)
     b -> a6   (int64_t)
-    c -> a5   (int64_t)
     return value -> a1 (NOT a0)
 ```
 

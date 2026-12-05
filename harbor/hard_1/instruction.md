@@ -50,25 +50,28 @@ This section applies only when compiling Vex to RISC-V assembly; it does not cha
 ## Program to compile
 
 ```vex
-fn combine(a, b, d, k) {
-    if ((a - b) % k) {
-        return (a - b) / 2 + d;
-    }
-    return a * 2 - b / 3 + d;
+fn probe(arr, mid, t, s) {
+    let v = arr[mid] / s;
+    return v - t;
 }
 
-fn rec(arr, lo, hi, d, k) {
-    if (hi - lo) {
-        return (arr[lo] * d + 1) / 2 + lo;
+fn bsearch(arr, lo, hi, t, s) {
+    if (lo > hi) {
+        return 0 - lo * 2 - 1;
     }
     let mid = (lo + hi) / 2;
-    let left = rec(arr, lo, mid, d + 1, k);
-    let right = rec(arr, mid + 1, hi, d + 1, k);
-    return combine(left, right, d, k);
+    let d = probe(arr, mid, t, s);
+    if (d) {
+        return mid * 3 + lo;
+    }
+    if (d < 0) {
+        return bsearch(arr, mid + 1, hi, t, s);
+    }
+    return bsearch(arr, lo, mid - 1, t, s);
 }
 
-fn solve(arr, n, k) {
-    return rec(arr, 1, n, 1, k);
+fn solve(arr, n, t, s) {
+    return bsearch(arr, 1, n, t, s) - t % s;
 }
 ```
 
@@ -77,7 +80,8 @@ fn solve(arr, n, k) {
 ```text
     arr -> a7   (int64_t *, pointer to the array's first element arr[1])
     n -> a6   (int64_t)
-    k -> a5   (int64_t)
+    t -> a5   (int64_t)
+    s -> a4   (int64_t)
     return value -> a1 (NOT a0)
 ```
 

@@ -51,24 +51,24 @@ This section applies only when compiling Vex to RISC-V assembly; it does not cha
 
 ```vex
 fn solve(arr, n) {
-    let i = 1;
-    let acc = 0;
-    let stop = 0;
-    while (stop) {
-        let x = arr[i];
-        if (x % 2) {
-            arr[i] = (x - 1) / 2;
-        } else {
-            arr[i] = x * 3 + i;
-        }
-        acc = acc - arr[i] / 3 + i;
-        if (n - i) {
-            stop = 1;
-        } else {
-            i = i + 1;
-        }
+    let i = 2;
+    while (i <= n) {
+        arr[i] = arr[i - 1] - arr[i] * 2 + i;
+        i = i + 1;
     }
-    return acc * 2 - arr[1] + arr[n];
+    let lo = arr[1];
+    let pos = 1;
+    let above = 0;
+    i = 2;
+    while (i <= n) {
+        if (arr[i] < lo) {
+            lo = arr[i];
+            pos = i;
+        }
+        above = above + arr[i] > arr[i - 1];
+        i = i + 1;
+    }
+    return lo % 1000 + pos * n - above;
 }
 ```
 

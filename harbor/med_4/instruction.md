@@ -50,21 +50,28 @@ This section applies only when compiling Vex to RISC-V assembly; it does not cha
 ## Program to compile
 
 ```vex
-fn solve(arr, n, m) {
-    let i = 2;
+fn solve(arr, n, k) {
+    let r = k % n;
+    let t = 0;
+    let i = 1;
+    let first = 0;
+    while (t < r) {
+        first = arr[1];
+        i = 1;
+        while (i < n) {
+            arr[i] = arr[i + 1];
+            i = i + 1;
+        }
+        arr[n] = first;
+        t = t + 1;
+    }
+    let check = 0;
+    i = 1;
     while (i <= n) {
-        arr[i] = arr[i - 1] * 2 - arr[i] / 3;
+        check = check + arr[i] * i - r;
         i = i + 1;
     }
-    let j = 1;
-    let acc = 0;
-    let stop = 0;
-    while (stop) {
-        acc = acc + (arr[j] / m) % 5;
-        j = j + 1;
-        stop = (j <= n) + (acc < m * 4);
-    }
-    return acc * j - arr[n];
+    return check * 2 + arr[1] > arr[n];
 }
 ```
 
@@ -73,7 +80,7 @@ fn solve(arr, n, m) {
 ```text
     arr -> a7   (int64_t *, pointer to the array's first element arr[1])
     n -> a6   (int64_t)
-    m -> a5   (int64_t)
+    k -> a5   (int64_t)
     return value -> a1 (NOT a0)
 ```
 

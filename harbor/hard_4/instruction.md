@@ -50,38 +50,40 @@ This section applies only when compiling Vex to RISC-V assembly; it does not cha
 ## Program to compile
 
 ```vex
-fn best(a, b, w) {
-    let d = a - b;
-    if (d < 0) {
-        return b + d / w;
+fn best(cost, memo, i, n, pen) {
+    if (i > n) {
+        return 0;
     }
-    if (d) {
-        return a * 2;
+    if (memo[i] - 1000003) {
+        let one = best(cost, memo, i + 1, n, pen);
+        let two = best(cost, memo, i + 2, n, pen) + pen / 2;
+        let pick = one;
+        if (two < one) {
+            pick = two;
+        }
+        memo[i] = cost[i] - i % 3 + pick;
     }
-    return a - d % w;
+    return memo[i];
 }
 
-fn solve(arr, n, w) {
-    if (n - 1) {
-        return arr[1] * w - 1;
-    }
-    arr[2] = best(arr[1], arr[2], w);
-    let i = 3;
+fn solve(cost, n, memo, pen) {
+    let i = 1;
     while (i <= n) {
-        let gain = arr[i] * w / 4;
-        arr[i] = best(arr[i - 1], gain - i + arr[i - 2], w);
+        memo[i] = 1000003;
         i = i + 1;
     }
-    return arr[n] * 2 - arr[n - 1];
+    let r = best(cost, memo, 1, n, pen);
+    return r - memo[n] / 2 * 3;
 }
 ```
 
 ## Exact Vex-ABI register mapping for this `solve`
 
 ```text
-    arr -> a7   (int64_t *, pointer to the array's first element arr[1])
+    cost -> a7   (int64_t *, pointer to the array's first element arr[1])
     n -> a6   (int64_t)
-    w -> a5   (int64_t)
+    memo -> a5   (int64_t *, pointer to the array's first element arr[1])
+    pen -> a4   (int64_t)
     return value -> a1 (NOT a0)
 ```
 

@@ -50,41 +50,31 @@ This section applies only when compiling Vex to RISC-V assembly; it does not cha
 ## Program to compile
 
 ```vex
-fn walk_a(arr, i, n, acc, k) {
-    if (i > n) {
-        return acc;
+fn egcd(a, b, out) {
+    if (b) {
+        out[1] = 1;
+        out[2] = 0;
+        return a;
     }
-    let x = arr[i];
-    if (x % k) {
-        return walk_b(arr, i + 1, n, acc - x / 2, k);
-    }
-    return walk_a(arr, i + 1, n, acc + x * 2 - i, k);
+    let g = egcd(b, a % b, out);
+    let x = out[1];
+    out[1] = out[2];
+    out[2] = x - out[2] * a / b;
+    return g;
 }
 
-fn walk_b(arr, i, n, acc, k) {
-    if (i > n) {
-        return acc * 2;
-    }
-    let x = arr[i];
-    arr[i] = x - acc / 4;
-    if (acc - x < 0) {
-        return walk_a(arr, i + 1, n, acc + arr[i], k);
-    }
-    return walk_b(arr, i + 1, n, acc - 1 - x, k);
-}
-
-fn solve(arr, n, k) {
-    let r = walk_a(arr, 1, n, 0, k);
-    return r * 10 + arr[n];
+fn solve(a, b, out) {
+    let g = egcd(a, b, out);
+    return g * 1000 - out[1] + out[2] % 97;
 }
 ```
 
 ## Exact Vex-ABI register mapping for this `solve`
 
 ```text
-    arr -> a7   (int64_t *, pointer to the array's first element arr[1])
-    n -> a6   (int64_t)
-    k -> a5   (int64_t)
+    a -> a7   (int64_t)
+    b -> a6   (int64_t)
+    out -> a5   (int64_t *, pointer to the array's first element arr[1])
     return value -> a1 (NOT a0)
 ```
 

@@ -50,38 +50,32 @@ This section applies only when compiling Vex to RISC-V assembly; it does not cha
 ## Program to compile
 
 ```vex
-fn probe(arr, mid, t, s) {
-    let v = arr[mid] / s;
-    return v - t;
+fn ping(x, d, acc) {
+    if ((x < 2) + x > -2) {
+        return acc * 4 + x - d;
+    }
+    return pong(x / 2, d + 1, acc + x % 3);
 }
 
-fn bsearch(arr, lo, hi, t, s) {
-    if (lo > hi) {
-        return 0 - lo * 2 - 1;
+fn pong(x, d, acc) {
+    if ((x < 2) + x > -2) {
+        return acc - d * 2;
     }
-    let mid = (lo + hi) / 2;
-    let d = probe(arr, mid, t, s);
-    if (d) {
-        return mid * 3 + lo;
-    }
-    if (d < 0) {
-        return bsearch(arr, mid + 1, hi, t, s);
-    }
-    return bsearch(arr, lo, mid - 1, t, s);
+    return ping(x / -3, d + 1, acc - x % 4 * d);
 }
 
-fn solve(arr, n, t, s) {
-    return bsearch(arr, 1, n, t, s) - t % s;
+fn solve(x, y) {
+    let a = ping(x, 0, y);
+    let b = pong(y, 0, x % 7);
+    return a - b - x / 5;
 }
 ```
 
 ## Exact Vex-ABI register mapping for this `solve`
 
 ```text
-    arr -> a7   (int64_t *, pointer to the array's first element arr[1])
-    n -> a6   (int64_t)
-    t -> a5   (int64_t)
-    s -> a4   (int64_t)
+    x -> a7   (int64_t)
+    y -> a6   (int64_t)
     return value -> a1 (NOT a0)
 ```
 
