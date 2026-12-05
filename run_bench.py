@@ -12,6 +12,7 @@ import time
 
 from openai import OpenAI
 
+from misreadings import LABELS
 import score
 from vex import Parser, tokenize
 
@@ -128,6 +129,7 @@ def grade(task_rel, output_rel, mode):
     command = [
         "docker", "run", "--rm", "--network", "none", "-v", f"{REPO_ROOT}:/app:ro", "vex-eval",
         "python3", "grade.py", "--task", task_rel.as_posix(), MODES[mode]["grade_flag"], output_rel.as_posix(),
+        "--diagnose",
     ]
     try:
         completed = subprocess.run(command, cwd=REPO_ROOT, capture_output=True, text=True, timeout=120)
@@ -138,6 +140,13 @@ def grade(task_rel, output_rel, mode):
     except (json.JSONDecodeError, IndexError):
         output = (completed.stderr.strip() or completed.stdout.strip())[-2000:]
         return {"status": "GRADER_ERROR", "passed": 0, "error": f"exit {completed.returncode}: {output}"}
+
+
+def apply_verdict(record, verdict):
+    record.update(status=verdict.get("status"), passed=verdict.get("passed", 0),
+                  total=verdict.get("total") or record["total"], error=verdict.get("error", ""),
+                  instructions=verdict.get("instructions"), outputs=verdict.get("outputs"),
+                  diagnosis=verdict.get("diagnosis"))
 
 
 def run_one(client, args, spec, mode, model, task_rel, task):
@@ -162,10 +171,7 @@ def run_one(client, args, spec, mode, model, task_rel, task):
         (REPO_ROOT / output_rel).parent.mkdir(parents=True, exist_ok=True)
         (REPO_ROOT / output_rel).write_text(content, encoding="utf-8")
         record["output_path"] = output_rel.as_posix()
-        verdict = grade(task_rel, output_rel, mode)
-        record.update(status=verdict.get("status"), passed=verdict.get("passed", 0),
-                      total=verdict.get("total") or record["total"], error=verdict.get("error", ""),
-                      instructions=verdict.get("instructions"))
+        apply_verdict(record, grade(task_rel, output_rel, mode))
     reason = f" - {record['error'][:160]}" if record["status"] in ("API_ERROR", "GRADER_ERROR") else ""
     print(f"[{mode}] {model} / {task['name']}: {record['status']} ({record['passed']}/{record['total']}){reason}",
           flush=True)
@@ -183,6 +189,81 @@ def markdown_table(results, models, task_names):
     return "\n".join(lines)
 
 
+def cause_of(record):
+    if record["status"] in ("API_ERROR", "GRADER_ERROR"):
+        return {"category": "infrastructure", "detail": record.get("error", "")[:160]}
+    return record.get("diagnosis") or {"category": "undiagnosed", "detail": record.get("error", "")[:160]}
+
+
+def cause_table(results, models):
+    columns = ["invalid code", "calling convention"] + [f"misread: {label}" for label in LABELS.values()]
+    columns += ["unexplained", "infrastructure"]
+    lines = ["| Model | Failed | " + " | ".join(columns) + " |", "|" + " --- |" * (len(columns) + 2)]
+    for model in models:
+        failed = [cause_of(r) for r in results if r["model"] == model and r["status"] != "PASS"]
+        counts = dict.fromkeys(columns, 0)
+        for cause in failed:
+            category = cause["category"]
+            if category in ("assembly", "syntax"):
+                counts["invalid code"] += 1
+            elif category == "calling_convention":
+                counts["calling convention"] += 1
+            elif category == "semantics":
+                for flag in cause["misreadings"]:
+                    counts[f"misread: {LABELS[flag]}"] += 1
+            elif category == "infrastructure":
+                counts["infrastructure"] += 1
+            else:
+                counts["unexplained"] += 1
+        lines.append(f"| {model} | {len(failed)} | " + " | ".join(str(counts[c]) for c in columns) + " |")
+    return "\n".join(lines)
+
+
+def failure_table(results, models, task_names):
+    rank = {(m, t): (i, j) for i, m in enumerate(models) for j, t in enumerate(task_names)}
+    failed = sorted((r for r in results if r["status"] != "PASS"), key=lambda r: rank.get((r["model"], r["task"]), (0, 0)))
+    if not failed:
+        return "No failures."
+    lines = ["| Model | Task | Status | Cause | Detail |", "| --- | --- | --- | --- | --- |"]
+    for r in failed:
+        cause = cause_of(r)
+        label = cause["category"] + (f" ({cause['kind']})" if cause.get("kind") else "")
+        detail = " ".join(cause.get("detail", "").split()).replace("|", "/")
+        lines.append(f"| {r['model']} | {r['task']} | {r['status']} | {label} | {detail} |")
+    return "\n".join(lines)
+
+
+def write_summary(summary_path, summary):
+    results, models, tasks = summary["results"], summary["models"], summary["tasks"]
+    summary.update(table=markdown_table(results, models, tasks), causes=cause_table(results, models),
+                   failures=failure_table(results, models, tasks))
+    summary_path.parent.mkdir(parents=True, exist_ok=True)
+    summary_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    print(f"\n## {summary['mode']}\n\n{summary['table']}\n\n### Failure causes\n\n{summary['causes']}"
+          f"\n\n{summary['failures']}\n\nFull results: {summary_path.relative_to(REPO_ROOT)}\n")
+
+
+def regrade(args, modes):
+    run_dir = REPO_ROOT / repo_relative(REPO_ROOT / args.regrade)
+    for mode in modes:
+        summary_path = run_dir / MODES[mode]["summary"]
+        if not summary_path.is_file():
+            print(f"[{mode}] no {summary_path.relative_to(REPO_ROOT)}, skipping")
+            continue
+        summary = json.loads(summary_path.read_text(encoding="utf-8"))
+        records = [r for r in summary["results"] if r.get("output_path")]
+
+        def regrade_one(record):
+            before = record["status"]
+            apply_verdict(record, grade(Path(record["task_path"]), Path(record["output_path"]), mode))
+            changed = f" (was {before})" if record["status"] != before else ""
+            print(f"[{mode}] {record['model']} / {record['task']}: {record['status']}{changed}", flush=True)
+
+        with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
+            list(pool.map(regrade_one, records))
+        write_summary(summary_path, summary)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=list(MODES), default=None,
@@ -197,8 +278,13 @@ def main():
                         help="sent as reasoning.effort to the gateway ('none' turns reasoning off); "
                              "'default' sends nothing so each provider uses its own default")
     parser.add_argument("--jobs", type=int, default=4, help="parallel (model, task) runs")
+    parser.add_argument("--regrade", metavar="DIR",
+                        help="re-grade and re-diagnose the saved outputs of an earlier run in DIR (no API calls)")
     args = parser.parse_args()
     args.out = repo_relative(REPO_ROOT / args.out).as_posix()
+    modes = [args.mode] if args.mode else list(MODES)
+    if args.regrade:
+        return regrade(args, modes)
 
     load_dotenv()
     api_key = os.environ.get("AI_GATEWAY_API_KEY")
@@ -211,19 +297,13 @@ def main():
              for rel in map(repo_relative, args.tasks)]
 
     task_names = [task["name"] for _, task in tasks]
-    for mode in [args.mode] if args.mode else list(MODES):
+    for mode in modes:
         jobs = [(mode, model, rel, task) for model in args.models for rel, task in tasks]
         with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
             results = list(pool.map(lambda job: run_one(client, args, spec, *job), jobs))
-        table = markdown_table(results, args.models, task_names)
-        summary_path = REPO_ROOT / args.out / MODES[mode]["summary"]
-        summary_path.parent.mkdir(parents=True, exist_ok=True)
-        summary_path.write_text(json.dumps({"mode": mode, "reasoning_effort": args.reasoning_effort,
-                                            "models": args.models, "tasks": task_names,
-                                            "results": results, "table": table}, indent=2) + "\n", encoding="utf-8")
-        print(f"\n## {mode}\n")
-        print(table)
-        print(f"\nFull results: {summary_path.relative_to(REPO_ROOT)}\n")
+        write_summary(REPO_ROOT / args.out / MODES[mode]["summary"],
+                      {"mode": mode, "reasoning_effort": args.reasoning_effort, "models": args.models,
+                       "tasks": task_names, "results": results})
 
     # Scorecard over every mode's summary in this output directory (see score.py).
     summaries = [path for path in (REPO_ROOT / args.out / m["summary"] for m in MODES.values()) if path.is_file()]

@@ -7,5 +7,5 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
-COPY Dockerfile VEX_SPEC.md grade.py test_harness.py vex.py ./
+COPY Dockerfile VEX_SPEC.md check_tasks.py diagnose.py grade.py misreadings.py test_harness.py vex.py ./
 COPY tasks/ ./tasks/

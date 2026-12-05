@@ -9,7 +9,7 @@ import unittest
 REPO_ROOT = Path(__file__).resolve().parent
 
 
-def grade_source(source, flag="--asm", suffix=".s"):
+def grade_source(source, flag="--asm", suffix=".s", task="smoke.json", extra=()):
     with TemporaryDirectory() as directory:
         path = Path(directory) / f"model_output{suffix}"
         path.write_text(source, encoding="utf-8")
@@ -17,8 +17,9 @@ def grade_source(source, flag="--asm", suffix=".s"):
             [
                 sys.executable,
                 str(REPO_ROOT / "grade.py"),
-                "--task", str(REPO_ROOT / "tasks" / "smoke.json"),
+                "--task", str(REPO_ROOT / "tasks" / task),
                 flag, str(path),
+                *extra,
             ],
             check=True,
             capture_output=True,
@@ -70,6 +71,10 @@ class HarnessSmokeTests(unittest.TestCase):
         self.assertEqual(result["status"], "WRONG_ANSWER", result)
         self.assertEqual(result["passed"], 0, result)
 
+    def test_standard_abi_flag_accepts_lp64(self):
+        result = grade_source(".text\n.globl solve\nsolve:\n    sub a0, a0, a1\n    ret\n", extra=("--abi", "standard"))
+        self.assertEqual(result["status"], "PASS", result)
+
     def test_fenced_assembly(self):
         body = ".text\n.globl solve\nsolve:\n    sub a1, a7, a6\n    ret\n"
         for tag in ("", "asm", "riscv", "assembly", "s", "ASSEMBLY", "asm  "):
@@ -89,7 +94,8 @@ class PythonModeTests(unittest.TestCase):
 
     def test_pass(self):
         result = self.grade_python("def solve(a, b):\n    return a - b\n")
-        self.assertEqual(result, {"status": "PASS", "passed": 3, "total": 3, "error": ""})
+        self.assertEqual(result, {"status": "PASS", "passed": 3, "total": 3, "error": "",
+                                  "outputs": ["5", "-12", "4294967296"]})
 
     def test_fenced_python_with_stray_print(self):
         result = self.grade_python("```python\ndef solve(a, b):\n    print('debug')\n    return a - b\n```\n")
@@ -118,6 +124,75 @@ class PythonModeTests(unittest.TestCase):
     def test_timeout(self):
         result = self.grade_python("def solve(a, b):\n    while True:\n        pass\n")
         self.assertEqual(result["status"], "TIMEOUT", result)
+
+
+EASY_1_CORRECT = """def solve(a, b, c):
+    q = a // b
+    r = a % b
+    t = q * (2 + (r - c))
+    if r == 0:
+        t = t - b * 2
+    else:
+        t = t + c // 2
+    if t % 3 == 0:
+        t = t * 3
+    return t + (0 if q < c else 1) * 100
+"""
+
+EASY_1_TRUNCATING = """def tdiv(x, y):
+    q = abs(x) // abs(y)
+    return q if (x < 0) == (y < 0) else -q
+
+
+def solve(a, b, c):
+    q = tdiv(a, b)
+    r = a - q * b
+    t = q * (2 + (r - c))
+    if r == 0:
+        t = t - b * 2
+    else:
+        t = t + tdiv(c, 2)
+    if t - tdiv(t, 3) * 3 == 0:
+        t = t * 3
+    return t + (0 if q < c else 1) * 100
+"""
+
+
+class DiagnosisTests(unittest.TestCase):
+    def diagnose_asm(self, instructions):
+        source = f".text\n.globl solve\nsolve:\n    {instructions}\n    ret\n"
+        return grade_source(source, extra=("--diagnose",))["diagnosis"]
+
+    def diagnose_python(self, source, task="easy_1.json"):
+        return grade_source(source, flag="--python", suffix=".py", task=task, extra=("--diagnose",))["diagnosis"]
+
+    def test_pass(self):
+        self.assertEqual(self.diagnose_python(EASY_1_CORRECT)["category"], "pass")
+
+    def test_truncating_division_is_attributed(self):
+        diagnosis = self.diagnose_python(EASY_1_TRUNCATING)
+        self.assertEqual(diagnosis["category"], "semantics", diagnosis)
+        self.assertEqual(diagnosis["misreadings"], ["trunc_div"], diagnosis)
+        self.assertEqual(diagnosis["reproduced_cases"], [1, 2, 3, 4, 5, 6], diagnosis)
+
+    def test_unrelated_wrong_answer_is_unexplained(self):
+        diagnosis = self.diagnose_python("def solve(a, b, c):\n    return 0\n")
+        self.assertEqual(diagnosis["category"], "unexplained", diagnosis)
+
+    def test_python_syntax_error(self):
+        self.assertEqual(self.diagnose_python("def solve(a, b, c)\n    return 0\n")["category"], "syntax")
+
+    def test_invalid_instruction(self):
+        diagnosis = self.diagnose_asm("sge a1, a7, a6")
+        self.assertEqual((diagnosis["category"], diagnosis["kind"]), ("assembly", "invalid_instruction"), diagnosis)
+
+    def test_result_in_a0_returns_poison(self):
+        diagnosis = self.diagnose_asm("sub a0, a7, a6")
+        self.assertEqual((diagnosis["category"], diagnosis["kind"]), ("calling_convention", "poison_returned"), diagnosis)
+
+    def test_standard_lp64_solution_is_detected(self):
+        diagnosis = self.diagnose_asm("sub a0, a0, a1\n    mv a1, a0")
+        self.assertEqual((diagnosis["category"], diagnosis["kind"]), ("calling_convention", "standard_lp64"), diagnosis)
 
 
 if __name__ == "__main__":
