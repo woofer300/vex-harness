@@ -1,0 +1,15 @@
+{
+  "name": "hard_3",
+  "vex_code": "fn walk_a(arr, i, n, acc, k) {\n    if (i > n) {\n        return acc;\n    }\n    let x = arr[i];\n    if (x % k) {\n        return walk_b(arr, i + 1, n, acc - x / 2, k);\n    }\n    return walk_a(arr, i + 1, n, acc + x * 2 - i, k);\n}\n\nfn walk_b(arr, i, n, acc, k) {\n    if (i > n) {\n        return acc * 2;\n    }\n    let x = arr[i];\n    arr[i] = x - acc / 4;\n    if (acc - x < 0) {\n        return walk_a(arr, i + 1, n, acc + arr[i], k);\n    }\n    return walk_b(arr, i + 1, n, acc - 1 - x, k);\n}\n\nfn solve(arr, n, k) {\n    let r = walk_a(arr, 1, n, 0, k);\n    return r * 10 + arr[n];\n}\n",
+  "signature": ["arr", "int", "int"],
+  "test_cases": [
+    [[-39], 1, 3],
+    [[-8, -1, -39, -37], 4, 2],
+    [[33, -40, 29, 0, -33], 5, 3],
+    [[17, 40, -33], 3, -2],
+    [[-21, -1, -21, 27, -8, 6], 6, 2],
+    [[-25, -27], 2, 3],
+    [[14, 9, 0, -20, -10, -27, -22], 7, 3],
+    [[24, -60, -51, 20, -43, -55, 36, 4], 8, 4]
+  ]
+}

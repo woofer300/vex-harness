@@ -13,7 +13,9 @@ import sys
 
 from vex import Parser, i64, run_vex, tokenize
 
-MIN_DIFFERING = 4
+MIN_DIFFERING = 5
+CASE_RANGE = (6, 8)
+SUITE = [f"tasks/{tier}_{i}.json" for tier in ("easy", "med", "hard") for i in range(1, 5)]
 STEP_LIMIT = 200_000
 DEPTH_LIMIT = 200
 
@@ -44,10 +46,15 @@ def trunc_divmod(l, r):
     return q, l - q * r
 
 
-def run_variant(src, args, zero_index=False, trunc_div=False, c_bool=False, c_prec=False):
+def run_variant(src, args, zero_index=False, trunc_div=False, c_bool=False, c_prec=False, no_wrap=False):
     funcs = (CParser if c_prec else Parser)(tokenize(src)).parse_program()
     steps = [0]
     true_val, false_val = (1, 0) if c_bool else (0, 1)
+
+    def wrap(v):
+        if no_wrap and v != i64(v):
+            raise OverflowError(f"int64 overflow: {v}")
+        return i64(v)
 
     def truthy(v):
         return v != 0 if c_bool else v == 0
@@ -65,7 +72,7 @@ def run_variant(src, args, zero_index=False, trunc_div=False, c_bool=False, c_pr
         if tag == "var":
             return env[node[1]]
         if tag == "neg":
-            return i64(-ev(node[1], env))
+            return wrap(-ev(node[1], env))
         if tag == "arr_get":
             arr = env[node[1]]
             return i64(arr[index(arr, ev(node[2], env))])
@@ -74,12 +81,12 @@ def run_variant(src, args, zero_index=False, trunc_div=False, c_bool=False, c_pr
         _, op, ln, rn = node
         l, r = ev(ln, env), ev(rn, env)
         if op in "+-*":
-            return i64({"+": l + r, "-": l - r, "*": l * r}[op])
+            return wrap({"+": l + r, "-": l - r, "*": l * r}[op])
         if op in "/%":
             if r == 0:
                 raise ZeroDivisionError("division by zero")
             q, m = trunc_divmod(l, r) if trunc_div else (l // r, l % r)
-            return i64(q if op == "/" else m)
+            return wrap(q if op == "/" else m)
         cmp = {"==": l == r, "!=": l != r, "<": l < r, "<=": l <= r, ">": l > r, ">=": l >= r}[op]
         return true_val if cmp else false_val
 
@@ -151,6 +158,10 @@ def check_task(path):
     src, sig, cases = task["vex_code"], task["signature"], task["test_cases"]
     problems = []
     assert set(task) == {"name", "vex_code", "signature", "test_cases"}, f"bad keys {set(task)}"
+    if task["name"] != path.stem:
+        problems.append(f"name {task['name']!r} does not match file name")
+    if not CASE_RANGE[0] <= len(cases) <= CASE_RANGE[1]:
+        problems.append(f"{len(cases)} test cases (want {CASE_RANGE[0]}-{CASE_RANGE[1]})")
 
     expected = []
     for i, case in enumerate(cases, 1):
@@ -161,8 +172,13 @@ def check_task(path):
             problems.append(f"case {i}: run_vex raised {type(exc).__name__}: {exc}")
             expected.append(None)
     for i, (case, exp) in enumerate(zip(cases, expected), 1):
-        if exp is not None and run_variant(src, deepcopy(case)) != exp:
-            problems.append(f"case {i}: checker evaluator disagrees with run_vex")
+        if exp is None:
+            continue
+        try:
+            if run_variant(src, deepcopy(case), no_wrap=True) != exp:
+                problems.append(f"case {i}: checker evaluator disagrees with run_vex")
+        except OverflowError as exc:
+            problems.append(f"case {i}: {exc} (Python/RISC-V results would diverge)")
     if len(set(expected)) != len(cases):
         problems.append(f"outputs not pairwise distinct: {expected}")
 
@@ -189,7 +205,7 @@ def check_task(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("tasks", nargs="*", type=Path,
-                        default=[Path("tasks") / f"pilot_{n}.json" for n in ("easy", "med", "hard")])
+                        default=[Path(p) for p in SUITE])
     ok = all([check_task(p) for p in parser.parse_args().tasks])
     print("ALL CHECKS PASSED" if ok else "CHECKS FAILED")
     sys.exit(0 if ok else 1)

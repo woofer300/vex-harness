@@ -4,9 +4,38 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 
 from vex import run_vex
+
+RISCV_FENCE_TAGS = r"asm|riscv|assembly|s"
+PYTHON_FENCE_TAGS = r"python3?|py"
+
+PYTHON_DRIVER = """\
+import json
+import sys
+
+with open("cases.json", encoding="utf-8") as handle:
+    cases = json.load(handle)
+with open("solution.py", encoding="utf-8") as handle:
+    code = compile(handle.read(), "solution.py", "exec")
+out, sys.stdout = sys.stdout, sys.stderr
+namespace = {"__name__": "solution"}
+exec(code, namespace)
+if not callable(namespace.get("solve")):
+    sys.exit("solution.py does not define a callable solve")
+solve = namespace["solve"]
+for case in cases:
+    out.write(f"{solve(*case)}\\n")
+    out.flush()
+"""
+
+
+class Verdict(Exception):
+    def __init__(self, status, total, passed=0, error=""):
+        super().__init__(error)
+        self.result = result(status, total, passed, error)
 
 
 def int64_literal(value):
@@ -55,11 +84,11 @@ def make_driver(signature, test_cases):
     return "\n".join(lines)
 
 
-def strip_fences(source):
+def strip_fences(source, tags=RISCV_FENCE_TAGS):
     lines = source.strip().splitlines()
     if (
         len(lines) >= 2
-        and re.fullmatch(r"```[ \t]*(?:asm|riscv)?[ \t]*", lines[0], re.IGNORECASE)
+        and re.fullmatch(rf"```[ \t]*(?:{tags})?[ \t]*", lines[0].strip(), re.IGNORECASE)
         and lines[-1].strip() == "```"
     ):
         return "\n".join(lines[1:-1]) + "\n"
@@ -85,7 +114,64 @@ def count_passed(expected, actual):
     return sum(line == str(value) for value, line in zip(expected, actual))
 
 
-def grade(task_path, asm_path):
+def prepare_riscv(source, driver, workdir, total):
+    (workdir / "driver.c").write_text(driver, encoding="utf-8")
+    (workdir / "clean_model.s").write_text(strip_fences(source, RISCV_FENCE_TAGS), encoding="utf-8")
+    try:
+        compile_result = run_command(
+            ["riscv64-linux-gnu-gcc", "-static", "-O0", "driver.c", "clean_model.s", "-o", "prog"],
+            workdir,
+            timeout=10,
+        )
+    except subprocess.TimeoutExpired:
+        raise Verdict("TIMEOUT", total, error="Compilation exceeded 10 seconds")
+    except OSError as exc:
+        raise Verdict("ASSEMBLE_ERROR", total, error=str(exc))
+    if compile_result.returncode != 0:
+        error = compile_result.stderr.strip() or f"GCC exited with status {compile_result.returncode}"
+        raise Verdict("ASSEMBLE_ERROR", total, error=error)
+    return ["qemu-riscv64", "./prog"]
+
+
+def prepare_python(source, test_cases, workdir, total):
+    code = strip_fences(source, PYTHON_FENCE_TAGS)
+    try:
+        compile(code, "solution.py", "exec")
+    except (SyntaxError, ValueError, RecursionError, MemoryError) as exc:
+        raise Verdict("SYNTAX_ERROR", total, error=f"{type(exc).__name__}: {exc}")
+    (workdir / "solution.py").write_text(code, encoding="utf-8")
+    (workdir / "cases.json").write_text(json.dumps(test_cases), encoding="utf-8")
+    (workdir / "driver.py").write_text(PYTHON_DRIVER, encoding="utf-8")
+    return [sys.executable, "-I", "driver.py"]
+
+
+def execute(command, workdir, expected, timeout=2):
+    total = len(expected)
+    try:
+        run_result = run_command(command, workdir, timeout=timeout)
+    except subprocess.TimeoutExpired as exc:
+        output = exc.stdout or b""
+        if isinstance(output, bytes):
+            output = output.decode("utf-8", errors="replace")
+        passed = count_passed(expected, output.splitlines())
+        return result("TIMEOUT", total, passed, f"Execution exceeded {timeout} seconds")
+    except OSError as exc:
+        return result("RUNTIME_CRASH", total, error=str(exc))
+
+    actual = run_result.stdout.splitlines()
+    passed = count_passed(expected, actual)
+    if run_result.returncode != 0:
+        error = run_result.stderr.strip()[-2000:] or f"Process exited with status {run_result.returncode}"
+        return result("RUNTIME_CRASH", total, passed, error)
+    if len(actual) != total:
+        return result("WRONG_ANSWER", total, passed, f"Expected {total} output lines, got {len(actual)}")
+    for index, (value, line) in enumerate(zip(expected, actual), start=1):
+        if line != str(value):
+            return result("WRONG_ANSWER", total, passed, f"Test case {index}: expected {value}, got {line!r}")
+    return result("PASS", total, passed)
+
+
+def grade(task_path, code_path, lang="riscv"):
     total = 0
     try:
         task = json.loads(task_path.read_text(encoding="utf-8"))
@@ -101,50 +187,30 @@ def grade(task_path, asm_path):
     with TemporaryDirectory(prefix="vex-grade-") as directory:
         workdir = Path(directory)
         try:
-            source = asm_path.read_text(encoding="utf-8")
-            (workdir / "driver.c").write_text(driver, encoding="utf-8")
-            (workdir / "clean_model.s").write_text(strip_fences(source), encoding="utf-8")
-            compile_result = run_command(
-                ["riscv64-linux-gnu-gcc", "-static", "-O0", "driver.c", "clean_model.s", "-o", "prog"],
-                workdir,
-                timeout=10,
-            )
-        except subprocess.TimeoutExpired:
-            return result("TIMEOUT", total, error="Compilation exceeded 10 seconds")
-        except (OSError, UnicodeError) as exc:
-            return result("ASSEMBLE_ERROR", total, error=str(exc))
-        if compile_result.returncode != 0:
-            error = compile_result.stderr.strip() or f"GCC exited with status {compile_result.returncode}"
-            return result("ASSEMBLE_ERROR", total, error=error)
-
-        try:
-            run_result = run_command(["qemu-riscv64", "./prog"], workdir, timeout=2)
-        except subprocess.TimeoutExpired as exc:
-            output = (exc.stdout or b"").decode("utf-8", errors="replace")
-            passed = count_passed(expected, output.splitlines())
-            return result("TIMEOUT", total, passed, "Execution exceeded 2 seconds")
-        except OSError as exc:
-            return result("RUNTIME_CRASH", total, error=str(exc))
-
-    actual = run_result.stdout.splitlines()
-    passed = count_passed(expected, actual)
-    if run_result.returncode != 0:
-        error = run_result.stderr.strip() or f"QEMU exited with status {run_result.returncode}"
-        return result("RUNTIME_CRASH", total, passed, error)
-    if len(actual) != total:
-        return result("WRONG_ANSWER", total, passed, f"Expected {total} output lines, got {len(actual)}")
-    for index, (value, line) in enumerate(zip(expected, actual), start=1):
-        if line != str(value):
-            return result("WRONG_ANSWER", total, passed, f"Test case {index}: expected {value}, got {line!r}")
-    return result("PASS", total, passed)
+            try:
+                source = code_path.read_text(encoding="utf-8")
+            except (OSError, UnicodeError) as exc:
+                raise Verdict("SYNTAX_ERROR" if lang == "python" else "ASSEMBLE_ERROR", total, error=str(exc))
+            if lang == "python":
+                command = prepare_python(source, test_cases, workdir, total)
+            else:
+                command = prepare_riscv(source, driver, workdir, total)
+        except Verdict as verdict:
+            return verdict.result
+        return execute(command, workdir, expected)
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Grade an RV64 assembly implementation of a Vex task.")
+    parser = argparse.ArgumentParser(description="Grade an RV64 assembly or Python implementation of a Vex task.")
     parser.add_argument("--task", required=True, type=Path)
-    parser.add_argument("--asm", required=True, type=Path)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--asm", type=Path, help="RV64IM assembly file to grade")
+    source.add_argument("--python", type=Path, help="Python 3 translation (defining solve) to grade")
     args = parser.parse_args()
-    print(json.dumps(grade(args.task, args.asm)))
+    if args.python:
+        print(json.dumps(grade(args.task, args.python, lang="python")))
+    else:
+        print(json.dumps(grade(args.task, args.asm)))
 
 
 if __name__ == "__main__":

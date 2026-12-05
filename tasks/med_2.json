@@ -1,0 +1,15 @@
+{
+  "name": "med_2",
+  "vex_code": "fn solve(arr, n, k) {\n    let i = n;\n    let done = 0;\n    let evens = 0;\n    while (done) {\n        let v = arr[i] / k - arr[i] % k;\n        arr[i] = v;\n        if (v % 2) {\n            evens = evens + i;\n        }\n        if (i - 1) {\n            done = 1;\n        } else {\n            arr[i - 1] = arr[i - 1] - v;\n            i = i - 1;\n        }\n    }\n    return evens * 100 + arr[1] - arr[n];\n}\n",
+  "signature": ["arr", "int", "int"],
+  "test_cases": [
+    [[-35], 1, 3],
+    [[-3, -12, -26, -16], 4, 3],
+    [[-9, -7, 19, 0, 14], 5, 3],
+    [[31, -18, -37], 3, -3],
+    [[6, 16, 19, -2, -3, -27], 6, 3],
+    [[-18, -14], 2, -3],
+    [[-28, -7, -11, 0, -3, 19, 40], 7, 4],
+    [[-65, 57, 46, 64, -28, 43, -12, -25], 8, 3]
+  ]
+}

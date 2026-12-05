@@ -1,0 +1,15 @@
+{
+  "name": "med_3",
+  "vex_code": "fn solve(arr, n) {\n    let steps = 0;\n    let i = 1;\n    while (i <= n) {\n        let x = arr[i];\n        let more = (x > 3) * (x < -3);\n        while (more) {\n            x = x / 2;\n            steps = steps + 1;\n            more = (x > 3) * (x < -3);\n        }\n        arr[i] = x;\n        i = i + 1;\n    }\n    let s = 1;\n    i = n;\n    while (i >= 1) {\n        s = s * 4 - arr[i];\n        i = i - 1;\n    }\n    return s - steps * 2 + n;\n}\n",
+  "signature": ["arr", "int"],
+  "test_cases": [
+    [[-20], 1],
+    [[-82, -77, -24, -20], 4],
+    [[0, 22, -31, 32, -31], 5],
+    [[-103, 54, 32], 3],
+    [[-20, -46, -9, 20, -13, 47], 6],
+    [[-334, -386], 2],
+    [[0, 67, -64, 18, -118, 21, 47], 7],
+    [[4, 53, 30, 51, -25, 56, -3, -29], 8]
+  ]
+}
