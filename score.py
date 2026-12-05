@@ -5,6 +5,7 @@ Several summaries of the same mode are treated as repeated samples of each task.
 
   Vex Score      % of RISC-V attempts that pass every test case (the headline), with a 95% Wilson interval
   easy/med/hard  the same, per difficulty tier
+  vex4 (concurrency)  the same, on the four concurrency tasks (vex4/tasks/par_*: long programs with `par` blocks)
   Cases          % of individual test cases passed (partial credit, shown for context only)
   Comprehension  % of Python-translation attempts that pass (did the model understand the spec?)
   Codegen        % of RISC-V attempts that pass on tasks the model solved in Python
@@ -31,6 +32,7 @@ from pathlib import Path
 import statistics
 
 TIERS = ("easy", "med", "hard", "vex4")
+TIER_LABELS = {"vex4": "vex4 (concurrency)"}  # column titles; other tiers are shown under their own name
 INFRA = {"API_ERROR", "GRADER_ERROR", "TASK_ERROR"}
 DEFAULT_SUMMARIES = ["bench_outputs/summary.json", "bench_outputs/summary_python.json"]
 
@@ -168,9 +170,10 @@ How to read the scorecard (one "attempt" = one model's answer to one task):
 
 | Column | Unit | Meaning |
 | --- | --- | --- |
-| Vex Score % | percent, 0-100 | Attempts that passed every test case / all graded attempts. The headline; 7 of 8 cases right is a fail. |
+| Vex Score % | percent, 0-100 | Attempts that passed every test case / all graded attempts, across every tier including the concurrency tasks. The headline; no partial credit. |
 | (95% CI) | percent range | Range the true pass rate plausibly lies in given the number of attempts. Overlapping ranges = no proven difference. |
-| easy % / med % / hard % / vex4 % | percent, 0-100 | Vex Score on tasks named easy_*, med_*, hard_*, par_* only. |
+| easy % / med % / hard % | percent, 0-100 | Vex Score on the main tasks named easy_*, med_*, hard_* only. |
+| vex4 (concurrency) % | percent, 0-100 | Vex Score on the four concurrency tasks only (par_*: long programs with `par` blocks, from vex4/). |
 | Cases % | percent, 0-100 | Individual test cases passed / all test cases (partial credit; not part of the Vex Score). |
 | Comprehension % | percent, 0-100 | Pass rate when translating the same tasks to Python: did the model understand the spec? |
 | Codegen % | percent, 0-100 | Assembly pass rate on the tasks the model solved in Python: given it understood, could it write the assembly? |
@@ -186,7 +189,7 @@ run_bench.py, so they are kept on separate rows."""
 
 
 def markdown_table(scores, legend=True):
-    header = ["Model", "Vex Score % (95% CI)", *(f"{tier} %" for tier in TIERS), "Cases %", "Comprehension %",
+    header = ["Model", "Vex Score % (95% CI)", *(f"{TIER_LABELS.get(tier, tier)} %" for tier in TIERS), "Cases %", "Comprehension %",
               "Codegen %", "Latency (s)", "Tokens", "Run cost (x best)", "RISC-V failures", "Excluded"]
     lines = ["| " + " | ".join(header) + " |", "|" + " --- |" * len(header)]
     for model, s in sorted(scores.items(), key=lambda item: -(item[1]["score"] or 0)):
