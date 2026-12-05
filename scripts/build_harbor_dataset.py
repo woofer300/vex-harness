@@ -401,7 +401,7 @@ def build_with_sdk(pinned_image: str, spec: str) -> None:
                 tags=["vex", "riscv", "assembly", DIFFICULTY_TAG[tier]] + (["vex4", "concurrency"] if is_vex4(task) else []),
                 environment_dockerfile=AGENT_DOCKERFILE,
                 environment_files={},
-                agent_timeout_sec=1800.0 if is_vex4(task) else 900.0,
+                agent_timeout_sec=540.0,  # 9 minutes per task
                 artifacts=["/app/solution.s"],
                 files={
                     "workdir/README.txt": "Write your RV64IM assembly to /app/solution.s\n",

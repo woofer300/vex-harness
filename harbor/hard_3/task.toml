@@ -14,7 +14,7 @@ tags = ["vex", "riscv", "assembly", "hard"]
 verifier_result_file = "details.json"
 
 [agent]
-timeout_sec = 900.0
+timeout_sec = 540.0
 
 [verifier]
 environment_mode = "separate"

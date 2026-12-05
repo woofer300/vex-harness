@@ -349,8 +349,8 @@ def main():
     parser.add_argument("--runs", type=int, default=1, metavar="K",
                         help="independent attempts per (model, task); a task counts as solved only if all K pass")
     parser.add_argument("--jobs", type=int, default=4, help="parallel requests")
-    parser.add_argument("--timeout", type=int, default=600,
-                        help="seconds to wait for one model response (the long vex4 tasks need about 1800)")
+    parser.add_argument("--timeout", type=int, default=540,
+                        help="seconds to wait for one model response (9 minutes)")
     parser.add_argument("--regrade", metavar="DIR",
                         help="re-grade and re-diagnose the saved outputs of an earlier run in DIR (no API calls)")
     args = parser.parse_args()

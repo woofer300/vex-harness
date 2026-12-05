@@ -7,7 +7,7 @@ Several summaries of the same mode are treated as repeated samples of each task.
   vex4 (concurrency)  the same, on the four concurrency tasks (vex4/tasks/par_*: long programs with `par` blocks)
   Vex Score      the headline: the plain average of those three tier percentages, so each tier counts for a
                  third however many tasks it has, with a 95% interval. Marked * while a tier has no results.
-                 easy_* tasks still run by default but are not scored: their results are ignored everywhere.
+                 easy_* tasks were removed from the suite; any leftover easy results are ignored everywhere.
   Cases          % of individual test cases passed (partial credit, shown for context only)
   Comprehension  % of Python-translation attempts that pass (did the model understand the spec?)
   Codegen        % of RISC-V attempts that pass on tasks the model solved in Python
@@ -34,7 +34,7 @@ from pathlib import Path
 import statistics
 
 TIERS = ("med", "hard", "vex4")  # the scored tiers; each weighs one third of the Vex Score
-SUITE_TIERS = ("easy", "med", "hard")  # tiers in tasks/ that run by default; easy still runs but is not scored
+SUITE_TIERS = ("med", "hard")  # tiers in tasks/ that run by default
 TIER_LABELS = {"vex4": "vex4 (concurrency)"}  # column titles; other tiers are shown under their own name
 INFRA = {"API_ERROR", "GRADER_ERROR", "TASK_ERROR"}
 DEFAULT_SUMMARIES = ["bench_outputs/summary.json", "bench_outputs/summary_python.json"]
@@ -210,7 +210,7 @@ How to read the scorecard (one "attempt" = one model's answer to one task):
 | RISC-V failures | attempts | Failed attempts by type. |
 | Excluded | attempts | Dropped from every column above because the infrastructure failed (API, grader or sandbox), not the model. |
 
-easy_* tasks are not scored: results for them are ignored in every column.
+easy_* tasks were removed from the suite; leftover easy results are ignored in every column.
 Cases %, Comprehension %, Codegen %, Latency, Tokens and Run cost pool all scored attempts and are not tier-averaged.
 "-" means not measured for that row. "[harbor]" rows were run through Valkyrie. They are also one
 completion per task, but the prompt layout, model endpoint and reasoning setting differ from
