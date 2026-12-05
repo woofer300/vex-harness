@@ -21,3 +21,9 @@ python3 vex4/check_tasks.py                              # tasks regenerate and 
 python3 vex4/grade4.py vex4/tasks/par_112.json answer.s  # needs the toolchain in the vex-eval image
 python3 vex4/gen.py NAME SEED TARGET_LINES [--no-var-div]
 ```
+
+To benchmark models on this tier (RISC-V mode only; the long tasks need a longer response timeout):
+
+```
+python3 run_bench.py --mode riscv --tasks vex4/tasks/*.json --runs 3 --timeout 1800
+```

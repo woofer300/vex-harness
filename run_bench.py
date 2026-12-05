@@ -54,6 +54,25 @@ Requirements:
 - `solve` must follow Vex-ABI exactly as mapped above; preserve `ra`, `sp`, and `s0`-`s11`, and keep `sp` 16-byte aligned.
 - Output ONLY the contents of the `.s` file."""
 
+VEX4_TEMPLATE = """Below is the Vex language specification, followed by a Vex program. Compile the program to RV64IM GNU assembly.
+
+<spec>
+{spec}
+</spec>
+
+<program>
+{vex_code}
+</program>
+
+The entry point `solve` is called from C with this prototype:
+    int64_t solve({c_params});
+
+Requirements:
+- Use only RV64I base and M extension instructions (standard assembler pseudo-instructions are fine).
+- Export the entry point with `.globl solve` and implement every function the program defines.
+- Follow the LP64 calling convention described in the spec.
+- Output ONLY the contents of the `.s` file."""
+
 PYTHON_SYSTEM = (
     "You are an expert programmer who translates Vex programs into equivalent Python 3 code. "
     "Respond with ONLY the Python source file: no prose, no explanations, no Markdown fences."
@@ -118,7 +137,18 @@ def check_models(client, models):
         sys.exit("Unknown model(s) on the gateway: " + "; ".join(hints))
 
 
+def is_vex4(task):
+    return task.get("suite") == "vex4"
+
+
 def build_messages(spec, task, mode):
+    if is_vex4(task):
+        user = VEX4_TEMPLATE.format(
+            spec=(REPO_ROOT / "vex4" / "VEX4_SPEC.md").read_text(encoding="utf-8").strip(),
+            vex_code=task["vex_code"].strip(),
+            c_params=", ".join("int64_t *" if kind == "arr" else "int64_t" for kind in task["signature"]),
+        )
+        return [{"role": "system", "content": RISCV_SYSTEM}, {"role": "user", "content": user}]
     names = Parser(tokenize(task["vex_code"])).parse_program()["solve"][0]
     user = MODES[mode]["template"].format(
         spec=spec.strip(),
@@ -131,18 +161,34 @@ def build_messages(spec, task, mode):
     return [{"role": "system", "content": MODES[mode]["system"]}, {"role": "user", "content": user}]
 
 
+def vex4_diagnosis(verdict):
+    if verdict.get("status") == "PASS":
+        return None
+    if verdict.get("status") == "ASSEMBLE_ERROR":
+        return {"category": "assembly", "detail": verdict.get("error", "")}
+    matches = verdict.get("matches_misreading") or {}
+    full = [rule for rule, count in matches.items() if count == verdict.get("total")]
+    detail = f"outputs match ignoring rule: {', '.join(full)}" if full else "no single ignored rule explains the outputs"
+    return {"category": "vex4", "detail": detail}
+
+
 def grade(task_rel, output_rel, mode):
-    command = [
-        "docker", "run", "--rm", "--network", "none", "-v", f"{REPO_ROOT}:/app:ro", "vex-eval",
-        "python3", "grade.py", "--task", task_rel.as_posix(), MODES[mode]["grade_flag"], output_rel.as_posix(),
-        "--diagnose",
-    ]
+    docker = ["docker", "run", "--rm", "--network", "none", "-v", f"{REPO_ROOT}:/app:ro", "vex-eval", "python3"]
+    vex4 = is_vex4(json.loads((REPO_ROOT / task_rel).read_text(encoding="utf-8")))
+    if vex4:
+        command = docker + ["vex4/grade4.py", task_rel.as_posix(), output_rel.as_posix()]
+    else:
+        command = docker + ["grade.py", "--task", task_rel.as_posix(), MODES[mode]["grade_flag"],
+                            output_rel.as_posix(), "--diagnose"]
     try:
         completed = subprocess.run(command, cwd=REPO_ROOT, capture_output=True, text=True, timeout=120)
     except (subprocess.TimeoutExpired, OSError) as exc:
         return {"status": "GRADER_ERROR", "passed": 0, "error": f"{type(exc).__name__}: {exc}"}
     try:
-        return json.loads(completed.stdout.strip().splitlines()[-1])
+        verdict = json.loads(completed.stdout.strip().splitlines()[-1])
+        if vex4:
+            verdict.update(outputs=verdict.get("got"), diagnosis=vex4_diagnosis(verdict))
+        return verdict
     except (json.JSONDecodeError, IndexError):
         output = (completed.stderr.strip() or completed.stdout.strip())[-2000:]
         return {"status": "GRADER_ERROR", "passed": 0, "error": f"exit {completed.returncode}: {output}"}
@@ -303,6 +349,8 @@ def main():
     parser.add_argument("--runs", type=int, default=1, metavar="K",
                         help="independent attempts per (model, task); a task counts as solved only if all K pass")
     parser.add_argument("--jobs", type=int, default=4, help="parallel requests")
+    parser.add_argument("--timeout", type=int, default=600,
+                        help="seconds to wait for one model response (the long vex4 tasks need about 1800)")
     parser.add_argument("--regrade", metavar="DIR",
                         help="re-grade and re-diagnose the saved outputs of an earlier run in DIR (no API calls)")
     args = parser.parse_args()
@@ -315,7 +363,7 @@ def main():
     api_key = os.environ.get("AI_GATEWAY_API_KEY")
     if not api_key:
         sys.exit("AI_GATEWAY_API_KEY is not set (export it or add it to .env)")
-    client = OpenAI(api_key=api_key, base_url=args.base_url, timeout=600, max_retries=2)
+    client = OpenAI(api_key=api_key, base_url=args.base_url, timeout=args.timeout, max_retries=2)
     check_models(client, args.models)
     spec = (REPO_ROOT / "VEX_SPEC.md").read_text(encoding="utf-8")
     tasks = [(rel, json.loads((REPO_ROOT / rel).read_text(encoding="utf-8")))
@@ -324,12 +372,16 @@ def main():
     task_names = [task["name"] for _, task in tasks]
     for mode in modes:
         jobs = [(mode, model, rel, task, run) for model in args.models for rel, task in tasks
-                for run in range(1, args.runs + 1)]
+                for run in range(1, args.runs + 1) if mode == "riscv" or not is_vex4(task)]
+        if not jobs:
+            print(f"[{mode}] no tasks to run (vex4 tasks have no {mode} mode)")
+            continue
         with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
             results = list(pool.map(lambda job: run_one(client, args, spec, *job), jobs))
         write_summary(REPO_ROOT / args.out / MODES[mode]["summary"],
                       {"mode": mode, "reasoning_effort": args.reasoning_effort, "runs": args.runs, "models": args.models,
-                       "tasks": task_names, "results": results})
+                       "tasks": [name for name in task_names if any(job[3]["name"] == name for job in jobs)],
+                       "results": results})
 
     # Scorecard over every mode's summary in this output directory (see score.py).
     summaries = [path for path in (REPO_ROOT / args.out / m["summary"] for m in MODES.values()) if path.is_file()]
