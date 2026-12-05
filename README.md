@@ -3,9 +3,6 @@
 WEBSITE:
 https://limecode-slidecraft.lovable.app
 
-DEMO:
-https://youtu.be/qc8BJ9bSSDk
-
 VIDEO:
 https://youtu.be/qc8BJ9bSSDk
 
