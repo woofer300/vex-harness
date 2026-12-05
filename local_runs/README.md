@@ -12,13 +12,13 @@ when called through an API with reasoning enabled. Treat them as a lower bound.
 
 ## Time limit on the concurrency tasks
 
-The benchmark's limit is 540 s (9 minutes), and that is the limit the Modal runs of other models were
-held to. The local concurrency runs were allowed 1800 s (30 minutes). Both scorings are given. Only the
-540 s scoring is comparable with other models' results; the 1800 s scoring shows what the models can do
+The benchmark's limit is 570 s (9 minutes 30 seconds), and that is the limit the Modal runs of other models were
+held to. The local concurrency runs were allowed 1800 s (30 minutes). Both scorings are given. Under the limit, an attempt that had not answered in time is a TIMEOUT and scores 0, whatever it produced later. Only the
+570 s scoring is comparable with other models' results; the 1800 s scoring shows what the models can do
 with more time and must be labeled as such wherever it is quoted. Med and hard results are the same
 under either limit.
 
-### Held to the benchmark's 540 s limit (`summary_9min.json`)
+### Held to the benchmark's 570 s limit (`summary_9min30.json`)
 
 | Model | med (5 tasks) | hard (15 tasks) | par_112 | par_203 | par_375 | par_430 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -65,7 +65,7 @@ Vex Score is the plain average of the med, hard and concurrency percentages (see
 
 ## Time taken on the concurrency tasks
 
-| Model | Task | Run | Seconds | Result as graded | Within 540 s |
+| Model | Task | Run | Seconds | Result as graded | Within 570 s |
 | --- | --- | --- | --- | --- | --- |
 | claude-sonnet-5.5 (local) | par_112 | 1 | 465 | PASS (6/6) | yes |
 | claude-sonnet-5.5 (local) | par_112 | 2 | 398 | PASS (6/6) | yes |
@@ -88,6 +88,6 @@ Vex Score is the plain average of the med, hard and concurrency percentages (see
 
 ```
 python3 run_bench.py --regrade local_runs --mode riscv
-python3 score.py local_runs/summary_9min.json
+python3 score.py local_runs/summary_9min30.json
 python3 score.py local_runs/summary.json
 ```

@@ -2070,10 +2070,10 @@
       "status": "TIMEOUT",
       "passed": 0,
       "output_path": "local_runs/outputs/sonnet/par_203.r1.s",
-      "error": "answered after 713 s, over the 540 s limit",
+      "error": "answered after 713 s, over the 570 s limit",
       "diagnosis": {
         "category": "timeout",
-        "detail": "answered after 713 s, over the 540 s limit"
+        "detail": "answered after 713 s, over the 570 s limit"
       }
     },
     {
@@ -2087,10 +2087,10 @@
       "status": "TIMEOUT",
       "passed": 0,
       "output_path": "local_runs/outputs/sonnet/par_203.r2.s",
-      "error": "answered after 698 s, over the 540 s limit",
+      "error": "answered after 698 s, over the 570 s limit",
       "diagnosis": {
         "category": "timeout",
-        "detail": "answered after 698 s, over the 540 s limit"
+        "detail": "answered after 698 s, over the 570 s limit"
       }
     },
     {
@@ -2103,10 +2103,10 @@
       "latency_s": null,
       "status": "TIMEOUT",
       "passed": 0,
-      "error": "no answer within 1800 s",
+      "error": "no answer, over the 570 s limit",
       "diagnosis": {
         "category": "timeout",
-        "detail": "no answer within 1800 s"
+        "detail": "no answer, over the 570 s limit"
       }
     },
     {
@@ -2119,10 +2119,10 @@
       "latency_s": null,
       "status": "TIMEOUT",
       "passed": 0,
-      "error": "no answer within 1800 s",
+      "error": "no answer, over the 570 s limit",
       "diagnosis": {
         "category": "timeout",
-        "detail": "no answer within 1800 s"
+        "detail": "no answer, over the 570 s limit"
       }
     },
     {
@@ -2136,10 +2136,10 @@
       "status": "TIMEOUT",
       "passed": 0,
       "output_path": "local_runs/outputs/sonnet/par_430.r1.s",
-      "error": "answered after 1550 s, over the 540 s limit",
+      "error": "answered after 1550 s, over the 570 s limit",
       "diagnosis": {
         "category": "timeout",
-        "detail": "answered after 1550 s, over the 540 s limit"
+        "detail": "answered after 1550 s, over the 570 s limit"
       }
     },
     {
@@ -2153,10 +2153,10 @@
       "status": "TIMEOUT",
       "passed": 0,
       "output_path": "local_runs/outputs/sonnet/par_430.r2.s",
-      "error": "answered after 1668 s, over the 540 s limit",
+      "error": "answered after 1668 s, over the 570 s limit",
       "diagnosis": {
         "category": "timeout",
-        "detail": "answered after 1668 s, over the 540 s limit"
+        "detail": "answered after 1668 s, over the 570 s limit"
       }
     },
     {
@@ -2234,10 +2234,10 @@
       "status": "TIMEOUT",
       "passed": 0,
       "output_path": "local_runs/outputs/opus/par_375.r1.s",
-      "error": "answered after 850 s, over the 540 s limit",
+      "error": "answered after 850 s, over the 570 s limit",
       "diagnosis": {
         "category": "timeout",
-        "detail": "answered after 850 s, over the 540 s limit"
+        "detail": "answered after 850 s, over the 570 s limit"
       }
     },
     {
@@ -2251,10 +2251,10 @@
       "status": "TIMEOUT",
       "passed": 0,
       "output_path": "local_runs/outputs/opus/par_375.r2.s",
-      "error": "answered after 822 s, over the 540 s limit",
+      "error": "answered after 822 s, over the 570 s limit",
       "diagnosis": {
         "category": "timeout",
-        "detail": "answered after 822 s, over the 540 s limit"
+        "detail": "answered after 822 s, over the 570 s limit"
       }
     },
     {
@@ -2268,10 +2268,10 @@
       "status": "TIMEOUT",
       "passed": 0,
       "output_path": "local_runs/outputs/opus/par_430.r1.s",
-      "error": "answered after 1489 s, over the 540 s limit",
+      "error": "answered after 1489 s, over the 570 s limit",
       "diagnosis": {
         "category": "timeout",
-        "detail": "answered after 1489 s, over the 540 s limit"
+        "detail": "answered after 1489 s, over the 570 s limit"
       }
     },
     {
@@ -2285,10 +2285,10 @@
       "status": "TIMEOUT",
       "passed": 0,
       "output_path": "local_runs/outputs/opus/par_430.r2.s",
-      "error": "answered after 898 s, over the 540 s limit",
+      "error": "answered after 898 s, over the 570 s limit",
       "diagnosis": {
         "category": "timeout",
-        "detail": "answered after 898 s, over the 540 s limit"
+        "detail": "answered after 898 s, over the 570 s limit"
       }
     }
   ]
