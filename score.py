@@ -15,8 +15,13 @@ Several summaries of the same mode are treated as repeated samples of each task.
                  to the fewest any scored model needed for the same task, averaged over tasks
                  (1.00 = always the fastest). Passing solutions only; not part of the Vex Score.
 
-API_ERROR and GRADER_ERROR records are infrastructure failures: they are left out of every
+API_ERROR, GRADER_ERROR and TASK_ERROR records are infrastructure failures: they are left out of every
 denominator and counted in the Excluded column.
+
+Valkyrie runs of the Harbor dataset can be scored too: pass files saved by `valk run results RUN_ID`.
+Those rows are labelled "<model> [harbor]" and are never pooled with run_bench.py rows, because an
+agent working in a sandbox is a different condition from a single completion. The model name is read
+from the file; override it with FILE=NAME. Several result files with the same name pool as samples.
 """
 import argparse
 from collections import Counter, defaultdict
@@ -26,14 +31,58 @@ from pathlib import Path
 import statistics
 
 TIERS = ("easy", "med", "hard")
-INFRA = {"API_ERROR", "GRADER_ERROR"}
+INFRA = {"API_ERROR", "GRADER_ERROR", "TASK_ERROR"}
 DEFAULT_SUMMARIES = ["bench_outputs/summary.json", "bench_outputs/summary_python.json"]
+
+
+def find(node, wanted):
+    """First value in nested JSON for which wanted(key, value) is true, searching breadth-first."""
+    queue = [node]
+    while queue:
+        current = queue.pop(0)
+        children = current.items() if isinstance(current, dict) else enumerate(current) if isinstance(current, list) else ()
+        for key, value in children:
+            if wanted(key, value):
+                return value
+            queue.append(value)
+    return None
+
+
+def valkyrie_records(results, label):
+    """Records from a `valk run results` file. Each task's entry holds the details.json our verifier wrote."""
+    model = label or find(results.get("benchmark_arguments"), lambda k, v: k == "model" and isinstance(v, str) and v)
+    model = f"{model or 'unknown model'} [harbor]"
+    records = []
+    for task_id, entry in (results.get("evaluation_results") or {}).items():
+        details = entry if isinstance(entry.get("scores"), dict) else find(
+            entry, lambda k, v: isinstance(v, dict) and isinstance(v.get("scores"), dict)) or {}
+        scores, meta = details.get("scores") or {}, details.get("metadata") or {}
+        reward = (scores.get("reward") or {}).get("value")
+        if details.get("status") == "error" or reward is None:
+            # The verifier reports a missing solution file as an error; that one is the agent's failure.
+            status = "NO_SOLUTION" if "missing" in str(meta.get("error", "")) else "GRADER_ERROR"
+        else:
+            status = meta.get("grader_status") or ("PASS" if reward >= 1 else "FAIL")
+        records.append({"model": model, "task": task_id.rsplit("/", 1)[-1], "mode": "riscv", "status": status,
+                        "passed": int(meta.get("passed") or 0), "total": int(meta.get("total") or 0),
+                        "instructions": (scores.get("instructions") or {}).get("value"),
+                        "latency_s": (entry.get("task_breakdown") or {}).get("agent_run_duration")})
+    scored = {record["task"] for record in records}
+    for task_id in results.get("task_errors") or {}:
+        if task_id.rsplit("/", 1)[-1] not in scored:
+            records.append({"model": model, "task": task_id.rsplit("/", 1)[-1], "mode": "riscv",
+                            "status": "TASK_ERROR", "passed": 0, "total": 0})
+    return records
 
 
 def load_records(paths):
     records = []
     for path in paths:
+        path, _, label = str(path).partition("=")
         summary = json.loads(Path(path).read_text(encoding="utf-8"))
+        if "evaluation_results" in summary:
+            records.extend(valkyrie_records(summary, label))
+            continue
         for record in summary["results"]:
             records.append({**record, "mode": record.get("mode") or summary.get("mode", "riscv")})
     return records
@@ -129,7 +178,9 @@ def score_summaries(paths):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("summaries", nargs="*", help=f"summary files (default: {' '.join(DEFAULT_SUMMARIES)})")
+    parser.add_argument("summaries", nargs="*",
+                        help=f"run_bench.py summaries and/or `valk run results` files, optionally FILE=MODEL "
+                             f"(default: {' '.join(DEFAULT_SUMMARIES)})")
     parser.add_argument("--json", type=Path, help="also write the scores to this JSON file")
     args = parser.parse_args()
     paths = args.summaries or [p for p in DEFAULT_SUMMARIES if Path(p).is_file()]
