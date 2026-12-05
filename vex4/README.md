@@ -11,11 +11,10 @@ Answers use the standard LP64 calling convention, not Vex-ABI.
 | par_203 | 203 | 3 |
 | par_375 | 375 | 8 |
 | par_430 | 430 | 7 |
-| par_591 | 591 | 12 |
 
 Programs are randomly generated, the way compilers are fuzz-tested. Each task has six test cases, and
 switching off any single rule in the reference interpreter changes at least three of the six answers.
-The three longest tasks have no `/` or `%` with a non-constant divisor.
+The two longest tasks have no `/` or `%` with a non-constant divisor.
 
 ```
 python3 vex4/check_tasks.py                              # tasks regenerate and match the interpreter
