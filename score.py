@@ -3,9 +3,11 @@
 Reads one or more summary files written by run_bench.py and prints a per-model scorecard.
 Several summaries of the same mode are treated as repeated samples of each task.
 
-  Vex Score      % of RISC-V attempts that pass every test case (the headline), with a 95% Wilson interval
-  easy/med/hard  the same, per difficulty tier
+  med / hard     % of RISC-V attempts that pass every test case, on the med_* and hard_* tasks
   vex4 (concurrency)  the same, on the four concurrency tasks (vex4/tasks/par_*: long programs with `par` blocks)
+  Vex Score      the headline: the plain average of those three tier percentages, so each tier counts for a
+                 third however many tasks it has, with a 95% interval. Marked * while a tier has no results.
+                 easy_* tasks still run by default but are not scored: their results are ignored everywhere.
   Cases          % of individual test cases passed (partial credit, shown for context only)
   Comprehension  % of Python-translation attempts that pass (did the model understand the spec?)
   Codegen        % of RISC-V attempts that pass on tasks the model solved in Python
@@ -31,7 +33,8 @@ import math
 from pathlib import Path
 import statistics
 
-TIERS = ("easy", "med", "hard", "vex4")
+TIERS = ("med", "hard", "vex4")  # the scored tiers; each weighs one third of the Vex Score
+SUITE_TIERS = ("easy", "med", "hard")  # tiers in tasks/ that run by default; easy still runs but is not scored
 TIER_LABELS = {"vex4": "vex4 (concurrency)"}  # column titles; other tiers are shown under their own name
 INFRA = {"API_ERROR", "GRADER_ERROR", "TASK_ERROR"}
 DEFAULT_SUMMARIES = ["bench_outputs/summary.json", "bench_outputs/summary_python.json"]
@@ -44,9 +47,9 @@ def tier_of(task_name):
 
 def suite_task_paths(tasks_dir=Path(__file__).resolve().parent / "tasks"):
     """The benchmark's task files (<tier>_<number>.json), ordered by tier and then number."""
-    paths = [path for tier in ("easy", "med", "hard") for path in Path(tasks_dir).glob(f"{tier}_*.json")
+    paths = [path for tier in SUITE_TIERS for path in Path(tasks_dir).glob(f"{tier}_*.json")
              if path.stem.split("_", 1)[1].isdigit()]
-    return sorted(paths, key=lambda path: (TIERS.index(tier_of(path.stem)), int(path.stem.split("_")[1])))
+    return sorted(paths, key=lambda path: (SUITE_TIERS.index(tier_of(path.stem)), int(path.stem.split("_")[1])))
 
 
 def find(node, wanted):
@@ -124,7 +127,28 @@ def rate(records):
     return sum(r["status"] == "PASS" for r in records) / len(records) if records else None
 
 
+def tier_average(tier_records):
+    """Vex Score: the unweighted mean of the tiers' pass rates, over the tiers that have graded attempts.
+
+    The 95% interval combines each tier's Wilson interval by the square-and-add (MOVER) rule for a
+    weighted sum of independent proportions. Returns (score, (low, high)), or (None, None) with no data.
+    """
+    stats = []
+    for tier_recs in tier_records.values():
+        if tier_recs:
+            passes = sum(r["status"] == "PASS" for r in tier_recs)
+            stats.append((passes / len(tier_recs), *wilson(passes, len(tier_recs))))
+    if not stats:
+        return None, None
+    weight = 1 / len(stats)
+    score = sum(p for p, _, _ in stats) * weight
+    low = score - weight * math.sqrt(sum((p - lo) ** 2 for p, lo, _ in stats))
+    high = score + weight * math.sqrt(sum((hi - p) ** 2 for p, _, hi in stats))
+    return score, (max(0.0, low), min(1.0, high))
+
+
 def score_model(records, best=None):
+    records = [r for r in records if tier_of(r["task"]) in TIERS]  # easy_* and other unscored tasks are ignored
     graded = [r for r in records if r["status"] not in INFRA]
     riscv = [r for r in graded if r["mode"] == "riscv"]
     python = [r for r in graded if r["mode"] == "python"]
@@ -135,7 +159,8 @@ def score_model(records, best=None):
     # Codegen given comprehension: RISC-V pass rate, weighted by how often the task was solved in Python.
     paired = [(rate(t["riscv"]), rate(t["python"])) for t in by_task.values() if t["riscv"] and t["python"]]
     weight = sum(py for _, py in paired)
-    passes = sum(r["status"] == "PASS" for r in riscv)
+    by_tier = {tier: [r for r in riscv if tier_of(r["task"]) == tier] for tier in TIERS}
+    score, interval = tier_average(by_tier)
     cases_total = sum(r["total"] for r in riscv)
     latencies = [r["latency_s"] for r in riscv if r.get("latency_s") is not None]
     tokens = [r["usage"]["completion_tokens"] for r in riscv if (r.get("usage") or {}).get("completion_tokens")]
@@ -145,10 +170,11 @@ def score_model(records, best=None):
         "latency_s": statistics.median(latencies) if latencies else None,
         "output_tokens": statistics.mean(tokens) if tokens else None,
         "run_cost_vs_best": statistics.mean(ratios) if ratios else None,
-        "score": rate(riscv),
-        "ci95": wilson(passes, len(riscv)),
+        "score": score,
+        "ci95": interval,
         "attempts": len(riscv),
-        "tiers": {tier: rate([r for r in riscv if tier_of(r["task"]) == tier]) for tier in TIERS},
+        "tiers": {tier: rate(tier_recs) for tier, tier_recs in by_tier.items()},
+        "tiers_missing": [tier for tier, tier_recs in by_tier.items() if not tier_recs],
         "cases": sum(r["passed"] for r in riscv) / cases_total if cases_total else None,
         "comprehension": rate(python),
         "codegen": sum(rv * py for rv, py in paired) / weight if weight else None,
@@ -170,10 +196,11 @@ How to read the scorecard (one "attempt" = one model's answer to one task):
 
 | Column | Unit | Meaning |
 | --- | --- | --- |
-| Vex Score % | percent, 0-100 | Attempts that passed every test case / all graded attempts, across every tier including the concurrency tasks. The headline; no partial credit. |
-| (95% CI) | percent range | Range the true pass rate plausibly lies in given the number of attempts. Overlapping ranges = no proven difference. |
-| easy % / med % / hard % | percent, 0-100 | Vex Score on the main tasks named easy_*, med_*, hard_* only. |
-| vex4 (concurrency) % | percent, 0-100 | Vex Score on the four concurrency tasks only (par_*: long programs with `par` blocks, from vex4/). |
+| Vex Score % | percent, 0-100 | The headline: (med % + hard % + vex4 (concurrency) %) / 3. Each tier counts for a third, however many tasks it has. |
+| (95% CI) | percent range | Range the true score plausibly lies in given the number of attempts in each tier. Overlapping ranges = no proven difference. |
+| * after the score | flag | A tier has no graded attempts yet for this model, so the score is the average of the tiers that do. Not comparable with complete rows. |
+| med % / hard % | percent, 0-100 | Attempts that passed every test case / graded attempts, on tasks named med_* / hard_*. No partial credit. |
+| vex4 (concurrency) % | percent, 0-100 | The same pass rate on the four concurrency tasks (par_*: long programs with `par` blocks, from vex4/). |
 | Cases % | percent, 0-100 | Individual test cases passed / all test cases (partial credit; not part of the Vex Score). |
 | Comprehension % | percent, 0-100 | Pass rate when translating the same tasks to Python: did the model understand the spec? |
 | Codegen % | percent, 0-100 | Assembly pass rate on the tasks the model solved in Python: given it understood, could it write the assembly? |
@@ -183,6 +210,8 @@ How to read the scorecard (one "attempt" = one model's answer to one task):
 | RISC-V failures | attempts | Failed attempts by type. |
 | Excluded | attempts | Dropped from every column above because the infrastructure failed (API, grader or sandbox), not the model. |
 
+easy_* tasks are not scored: results for them are ignored in every column.
+Cases %, Comprehension %, Codegen %, Latency, Tokens and Run cost pool all scored attempts and are not tier-averaged.
 "-" means not measured for that row. "[harbor]" rows were run through Valkyrie. They are also one
 completion per task, but the prompt layout, model endpoint and reasoning setting differ from
 run_bench.py, so they are kept on separate rows."""
@@ -194,6 +223,7 @@ def markdown_table(scores, legend=True):
     lines = ["| " + " | ".join(header) + " |", "|" + " --- |" * len(header)]
     for model, s in sorted(scores.items(), key=lambda item: -(item[1]["score"] or 0)):
         interval = f" ({pct(s['ci95'][0])}-{pct(s['ci95'][1])})" if s["ci95"] else ""
+        interval = ("*" if s["tiers_missing"] and s["score"] is not None else "") + interval
         failures = ", ".join(f"{status} {count}" for status, count in s["failures"].items()) or "-"
         lines.append("| " + " | ".join([
             model, f"**{pct(s['score'])}**{interval}", *(pct(s["tiers"][tier]) for tier in TIERS),
